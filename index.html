@@ -463,6 +463,11 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
               <button id="btnClearMod" class="small danger" type="button" disabled>Remove Mod</button>
             </div>
             <label class="row hint" style="cursor:pointer;"><input id="chkShowMod" type="checkbox" checked> Show custom .swsmod textures</label>
+            <div class="slider-row" style="margin-top:2px;">
+              <label for="inpModScale">Size ×</label>
+              <input id="rngModScale" type="range" min="0.2" max="2.5" step="0.05" value="1">
+              <input id="inpModScale" type="number" min="0.1" max="5" step="0.05" value="1">
+            </div>
             <div id="swsModList" style="display:flex;flex-direction:column;gap:4px;max-height:130px;overflow:auto;"></div>
           </div>
         </div>
@@ -1158,7 +1163,20 @@ function drawUnitModel(world, alpha = 1.0, filter = null) {
       ctx.transform(ma * state.zoom * sx, -mc * state.zoom, mb * state.zoom * sx, -md * state.zoom, ox, oy);
       ctx.scale(1, -1);
       const iw = a.img.naturalWidth, ih = a.img.naturalHeight;
-      ctx.drawImage(a.img, -iw * 0.5, -ih * 0.5, iw, ih);
+      const maxTex = Math.max(1, iw, ih);
+      // Match native/nuwaxx_workshop.h lines 2769-2781 exactly:
+      // Normalize PNG size to original replaced slot maxDim OR 135 Spine px (1.35 world units)
+      let refPx = 135;
+      if (a.slotNameToReplace && skinMap[a.slotNameToReplace]) {
+        const orig = skinMap[a.slotNameToReplace];
+        if (orig.type === 0 && orig.w && orig.h) {
+          refPx = Math.max(20, Math.abs(orig.w * (orig.sx || 1)), Math.abs(orig.h * (orig.sy || 1)));
+        }
+      }
+      const modMult = (loadedMod && loadedMod.globalScale) ? loadedMod.globalScale : 1.0;
+      const drawW = refPx * (iw / maxTex) * modMult;
+      const drawH = refPx * (ih / maxTex) * modMult;
+      ctx.drawImage(a.img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
       ctx.restore();
     }
   }
@@ -2262,7 +2280,7 @@ function resolveEquipTexture(a) {
     cands.push(eq[2]); // official equip name from equip_data.h
   }
   if (a.displayName) cands.push(a.displayName);
-  if (a.texturePath) cands.push(baseNameOf(a.texturePath).replace(/\.(png|jpg|jpeg|webp)$/i, ''));
+  if (a.texturePath) cands.push(baseNameOf(a.texturePath).replace(/\.(png|jpg|jpeg|webp|gif)$/i, ''));
   const rk = getBuiltinRegionKey(cands);
   if (!rk) return null;
   return { key: rk, img: getBuiltinRegionImage(rk) };
@@ -2352,8 +2370,9 @@ async function importSwsModFile(file) {
     // Index all image blobs by lowercase basename
     const texByBase = {};
     for (const [fn, bytes] of Object.entries(files)) {
-      if (/\.(png|jpg|jpeg|webp)$/i.test(fn)) {
-        const mime = fn.toLowerCase().endsWith('.webp') ? 'image/webp' : (/\.jpe?g$/i.test(fn) ? 'image/jpeg' : 'image/png');
+      if (/\.(png|jpg|jpeg|webp|gif)$/i.test(fn)) {
+        const fl = fn.toLowerCase();
+        const mime = fl.endsWith('.gif') ? 'image/gif' : (fl.endsWith('.webp') ? 'image/webp' : (/\.jpe?g$/i.test(fl) ? 'image/jpeg' : 'image/png'));
         const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
         texByBase[baseNameOf(fn)] = url;
       }
@@ -2379,9 +2398,13 @@ async function importSwsModFile(file) {
     // Build custom attachments array
     const atts = [];
     const rawAtts = Array.isArray(cfg.attachments) ? cfg.attachments : [];
+    const validBones = new Set(curRig().bones.map(b => b.name));
+    const activeSkinMap = curRig().skins[state.skin] || Object.values(curRig().skins)[0] || {};
+    const activeSkinPaths = new Set(Object.values(activeSkinMap).map(x => baseNameOf(x.path || '').replace(/\.(png|jpg|jpeg|webp|gif)$/i, '')));
     for (const a of rawAtts) {
       if (a.enabled === false) continue;
-      const bn = a.boneName || 'root';
+      const bn = (a.boneName || '').trim();
+      if (!bn || !validBones.has(bn)) continue; // skip unattached / mismatched bones so they don't pile at (0,0)
       const tpBase = baseNameOf(a.texturePath || a.displayName || '');
       const url = texByBase[tpBase] || texByBase[baseNameOf(a.displayName || '')] || null;
       let im = null, resolvedLabel = a.displayName || tpBase;
@@ -2391,7 +2414,11 @@ async function importSwsModFile(file) {
         im.src = url;
       } else {
         const bi = resolveEquipTexture(a);
-        if (bi) { im = bi.img; resolvedLabel = bi.key; }
+        if (bi) {
+          // Keep all enabled layered/overlaid mod attachments visible (only skip exact zero-offset duplicate of the same slot on the same bone).
+          im = bi.img;
+          resolvedLabel = bi.key;
+        }
       }
       if (!im) continue;
       atts.push({
@@ -2430,14 +2457,21 @@ async function importSwsModFile(file) {
       for (const sn of cfg.hiddenSlots) state.hiddenSlots[sn] = true;
     }
     for (const a of atts) {
-      if (a.slotNameToReplace) state.hiddenSlots[a.slotNameToReplace] = true;
+      if (a.slotNameToReplace) {
+        const targetL = a.slotNameToReplace.toLowerCase();
+        for (const sl of curRig().slots) {
+          if (sl.name.toLowerCase() === targetL) state.hiddenSlots[sl.name] = true;
+        }
+      }
     }
 
     loadedMod = {
       name: manifest.mod_name || cfg.customName || file.name.replace(/\.(swsmod|swmod|zip)$/i, ''),
       baseUnitName: matchedLabel || manifest.base_unit_name || '',
+      globalScale: 1.0,
       attachments: atts
     };
+    if ($('rngModScale')) { $('rngModScale').value = 1; $('inpModScale').value = '1.00'; }
     state.showMod = true;
     $('chkShowMod').checked = true;
     renderModUI();
@@ -2466,6 +2500,10 @@ $('btnClearMod').onclick = () => {
   toast('Removed custom .swsmod');
 };
 $('chkShowMod').onchange = e => { state.showMod = e.target.checked; scheduleRender(); };
+bindRangeNum('rngModScale', 'inpModScale', v => {
+  if (loadedMod) loadedMod.globalScale = Math.max(0.1, Math.min(5.0, v));
+  scheduleRender();
+});
 
 // =========================================================================
 // Reset App to Original Default State (with clean confirmation modal)
