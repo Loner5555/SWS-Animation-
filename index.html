@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>SW3 Spine Studio v4 v4</title>
+<title>SW3 Spine Studio v6 v4</title>
 <meta name="theme-color" content="#0a0e16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -119,19 +119,55 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
 .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:480px;width:100%;padding:16px;display:flex;flex-direction:column;gap:12px;max-height:88dvh;overflow-y:auto;}
 .modal h3{margin:0;color:var(--gold);font-size:15px;}
 
-/* PORTRAIT PHONE: Inspector becomes smooth bottom sheet */
+
+
+/* v6 Performance + .swsmod + Reset Modal */
+.chip-info.mod-active{background:rgba(34,197,94,0.18);border-color:#22c55e88;color:#bbf7d0;}
+.mod-box{background:#0b1019;border:1px solid var(--line);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:6px;}
+.mod-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;background:#121a28;border-radius:6px;font-size:11px;color:#cbd5e1;}
+.mod-item span:last-child{color:var(--cyan);font-size:10px;}
+.btn-swsmod{background:linear-gradient(180deg,#15803d,#166534);border-color:#22c55e;color:#f0fdf4;font-weight:700;}
+
+/* v5 Mobile UX Upgrades */
+.insp-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:#0c111b;border-bottom:1px solid var(--line);flex-shrink:0;}
+.insp-head-title{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.2px;display:flex;align-items:center;gap:6px;}
+.insp-head-btns{display:flex;align-items:center;gap:5px;}
+.btn-close-panel{min-height:30px;padding:0 10px;border-radius:7px;background:#2a1418;border:1px solid #7f1d1d;color:#fecaca;font-size:11px;font-weight:700;}
+.btn-expand-panel{display:none;min-height:30px;padding:0 9px;border-radius:7px;background:#162033;border:1px solid var(--line);color:#cbd5e1;font-size:11px;font-weight:700;}
+.layer-pill{display:flex;align-items:center;background:rgba(15,21,32,.92);border:1px solid var(--line);border-radius:8px;overflow:hidden;backdrop-filter:blur(6px);}
+.layer-pill button{min-height:30px;padding:0 7px;border:none;border-radius:0;background:transparent;color:var(--muted);font-size:10px;font-weight:700;}
+.layer-pill button.active{background:var(--gold);color:#141008;}
+.speed-row{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.speed-row button.active{background:var(--cyan);color:#06202a;border-color:#0891b2;}
+.bone-chip.layer2{border-style:dashed;color:#94a3b8;}
+.bone-chip.foot-chip{border-color:#22c55e88;}
+.guide-steps{display:flex;gap:5px;justify-content:center;margin:2px 0;}
+.guide-dot{width:8px;height:8px;border-radius:999px;background:#243046;cursor:pointer;}
+.guide-dot.active{width:22px;background:var(--gold);}
+.guide-card{background:#0b1019;border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:7px;min-height:140px;}
+.guide-card h4{margin:0;color:var(--cyan);font-size:14px;}
+.guide-card p,.guide-card li{margin:0;font-size:12px;line-height:1.5;color:#cbd5e1;}
+.guide-card ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.modal-close-x{min-height:32px;min-width:32px;padding:0 9px;border-radius:8px;background:#2a1418;border:1px solid #7f1d1d;color:#fecaca;font-weight:800;}
+.modal-nav{display:flex;gap:8px;justify-content:space-between;align-items:center;}
+
+/* PORTRAIT PHONE: Compact collapsible bottom sheet so unit stays visible */
 @media (max-width: 780px) and (orientation: portrait){
   .workspace{grid-template-columns:1fr;}
   .sheet-grab{display:flex;}
-  .inspector{position:absolute;left:0;right:0;bottom:0;height:48dvh;border-left:none;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -12px 36px rgba(0,0,0,.6);transform:translateY(0);transition:transform .22s cubic-bezier(.2,.8,.2,1);}
+  .btn-expand-panel{display:inline-flex;}
+  .inspector{position:absolute;left:0;right:0;bottom:0;height:36dvh;max-height:78dvh;border-left:none;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -12px 36px rgba(0,0,0,.65);transform:translateY(0);transition:transform .22s cubic-bezier(.2,.8,.2,1),height .2s ease;}
+  .inspector.tall{height:68dvh;}
   .workspace.collapsed .inspector{transform:translateY(104%);pointer-events:none;}
-  .hud-badge{max-width:calc(100% - 200px);font-size:10px;}
+  .hud-badge{max-width:calc(100% - 140px);font-size:10px;}
+  .stage-top-right{flex-wrap:wrap;justify-content:flex-end;max-width:74%;}
 }
 /* LANDSCAPE PHONE / TABLET */
 @media (max-width: 900px) and (orientation: landscape){
-  #app{grid-template-rows:44px 1fr 112px;}
+  #app{grid-template-rows:44px 1fr 104px;}
   .workspace{grid-template-columns:1fr;}
-  .inspector{position:absolute;right:0;top:0;bottom:0;width:min(44vw,300px);box-shadow:-12px 0 36px rgba(0,0,0,.6);transform:translateX(0);transition:transform .2s ease;}
+  .inspector{position:absolute;right:0;top:0;bottom:0;width:min(42vw,296px);box-shadow:-12px 0 36px rgba(0,0,0,.65);transform:translateX(0);transition:transform .2s ease;}
   .workspace.collapsed .inspector{transform:translateX(104%);pointer-events:none;}
 }
 </style>
@@ -222,50 +258,66 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
     <button id="btnRedo" class="small">Redo</button>
     <div class="spacer"></div>
     <button id="btnHelp" class="small">Guide</button>
-    <button id="btnImport" class="small">Import</button>
+    <button id="btnImportMod" class="small btn-swsmod" title="Import .swsmod custom unit model &amp; textures">.swsmod</button>
+    <button id="btnImport" class="small" title="Import animation JSON">Import</button>
+    <button id="btnResetAppTop" class="small danger" title="Reset studio to default state">Reset</button>
     <button id="btnExport" class="primary small">Export JSON</button>
     <input id="fileImportJson" type="file" accept=".json,application/json" hidden>
+    <input id="fileImportMod" type="file" accept=".swsmod,.swmod,.zip" hidden>
   </header>
 
-  <main class="workspace" id="workspace">
+  <main class="workspace collapsed" id="workspace">
     <section class="stage" id="stage">
       <video id="refVideo" muted playsinline preload="auto"></video>
       <img id="refImg" alt="">
       <canvas id="canvas"></canvas>
 
       <div class="tool-rail" aria-label="Transform Tools">
-        <button id="toolIK" class="green active" title="2-Bone IK Drag"><span>IK</span><span class="mini-lbl">Limbs</span></button>
-        <button id="toolRotate" title="Rotate Bone"><span>ROT</span><span class="mini-lbl">Rotate</span></button>
-        <button id="toolMove" title="Move Bone"><span>MOV</span><span class="mini-lbl">Move</span></button>
-        <button id="toolScale" title="Scale Bone"><span>SCL</span><span class="mini-lbl">Scale</span></button>
-        <button id="toolPan" title="Pan Camera"><span>PAN</span><span class="mini-lbl">View</span></button>
-        <button id="btnZoomIn" title="Zoom In"><span>+</span><span class="mini-lbl">In</span></button>
-        <button id="btnZoomOut" title="Zoom Out"><span>−</span><span class="mini-lbl">Out</span></button>
-        <button id="btnResetView" title="Fit Unit"><span>FIT</span><span class="mini-lbl">Reset</span></button>
+        <button id="toolRotate" class="active" title="Rotate selected bone"><span>ROT</span><span class="mini-lbl">Rotate</span></button>
+        <button id="toolMove" title="Move selected bone"><span>MOV</span><span class="mini-lbl">Move</span></button>
+        <button id="toolScale" title="Scale selected bone"><span>SCL</span><span class="mini-lbl">Scale</span></button>
+        <button id="toolIK" class="green" title="Drag arm or leg limb (IK)"><span>IK</span><span class="mini-lbl">Pull</span></button>
+        <button id="toolPan" title="Move camera view"><span>PAN</span><span class="mini-lbl">View</span></button>
+        <button id="btnZoomIn" title="Zoom In"><span>+</span><span class="mini-lbl">Zoom+</span></button>
+        <button id="btnZoomOut" title="Zoom Out"><span>−</span><span class="mini-lbl">Zoom−</span></button>
+        <button id="btnResetView" title="Fit unit to screen"><span>FIT</span><span class="mini-lbl">Fit</span></button>
       </div>
 
       <div class="hud-badge" id="hudBadge"><strong id="hudBoneName">pickaxe1</strong> · <span id="hudVals">rot 0.0°</span></div>
 
       <div class="stage-top-right">
-        <button id="btnToggleShield" title="Toggle shield slots">Shield</button>
-        <button id="btnOnion" class="cyan active" title="Onion skinning">Onion</button>
-        <button id="btnTogglePanel" class="active" title="Toggle inspector panel">Edit</button>
+        <div class="layer-pill" role="group" aria-label="Clickable Bone Layer">
+          <button id="btnLayerMain" class="active" title="Layer 1: Core body, head, arms, legs, feet">Main</button>
+          <button id="btnLayerDetail" title="Layer 2: Cape, pauldron, shield, extras">Detail</button>
+          <button id="btnLayerAll" title="Select all bone layers">All</button>
+        </div>
+        <button id="btnOnion" class="cyan active" title="Show previous & next ghost poses">Ghost</button>
+        <button id="btnToggleShield" title="Hide/show shield parts">Shield</button>
+        <button id="btnTogglePanel" title="Open or close Edit Panel">Edit Panel</button>
       </div>
 
       <div class="stage-bottom-chips">
         <span class="chip-info" id="chipUnit">Juggerknight · Classic</span>
+        <span class="chip-info mod-active" id="chipMod" style="display:none;">Mod: None</span>
         <span class="chip-info" id="chipHit">Hit: 0.55s</span>
         <span class="chip-info" id="chipSize">0.0 KB / 6 MB</span>
       </div>
     </section>
 
     <aside class="inspector" id="inspector">
-      <div class="sheet-grab" id="sheetGrab" title="Collapse panel"></div>
+      <div class="sheet-grab" id="sheetGrab" title="Tap to close panel"></div>
+      <div class="insp-head">
+        <div class="insp-head-title">Edit Panel</div>
+        <div class="insp-head-btns">
+          <button id="btnExpandPanel" class="btn-expand-panel" type="button" title="Toggle panel height">Tall</button>
+          <button id="btnClosePanel" class="btn-close-panel" type="button" title="Close Edit Panel">✕ Close</button>
+        </div>
+      </div>
       <div class="insp-tabs">
-        <button data-tab="bones" class="active">Bones</button>
-        <button data-tab="key">Key</button>
+        <button data-tab="bones" class="active">Pose</button>
+        <button data-tab="key">Timing</button>
         <button data-tab="clips">Clips</button>
-        <button data-tab="model">Model</button>
+        <button data-tab="model">Parts</button>
       </div>
 
       <div class="insp-body" id="tab-bones">
@@ -296,26 +348,32 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
             <input id="rngSy" type="range" min="0.1" max="3" step="0.02" value="1">
             <input id="inpSy" type="number" step="0.02" value="1">
           </div>
+          <div class="sec-title" style="margin-top:4px;"><span>Rotate Drag Speed</span><span id="rotSpeedLbl" style="color:var(--cyan)">Smooth (0.4×)</span></div>
+          <div class="speed-row">
+            <button id="btnSpdFine" class="small" type="button" title="Very slow precision dragging">Fine 0.15×</button>
+            <button id="btnSpdSmooth" class="small active" type="button" title="Recommended phone speed">Smooth 0.4×</button>
+            <button id="btnSpdNormal" class="small" type="button" title="Full 1:1 speed">Fast 1.0×</button>
+          </div>
           <div class="grid3">
-            <button id="btnResetBone" class="small">Zero</button>
-            <button id="btnCopyPose" class="small">Copy</button>
-            <button id="btnPastePose" class="small">Paste</button>
+            <button id="btnResetBone" class="small">Reset Bone</button>
+            <button id="btnCopyPose" class="small">Copy Pose</button>
+            <button id="btnPastePose" class="small">Paste Pose</button>
           </div>
           <div class="grid2">
-            <button id="btnMirrorPose" class="small">Mirror L/R</button>
-            <button id="btnResetPose" class="small danger">Reset Pose</button>
+            <button id="btnMirrorPose" class="small">Mirror Left/Right</button>
+            <button id="btnResetPose" class="small danger">Reset All Bones</button>
           </div>
         </div>
 
         <div class="section">
-          <div class="sec-title"><span>Quick Bone Select</span><span class="hint">Green = keyed</span></div>
+          <div class="sec-title"><span>Quick Bone Picker (Main / Detail)</span><span class="hint">Green = keyed</span></div>
           <div id="boneGroups"></div>
         </div>
       </div>
 
       <div class="insp-body" id="tab-key" style="display:none;">
         <div class="section">
-          <div class="sec-title"><span>Easing Curve (Out)</span></div>
+          <div class="sec-title"><span>Motion Curve (Easing)</span></div>
           <div class="curve-box">
             <svg id="curveSvg" viewBox="0 0 100 100" aria-label="Easing preview">
               <rect x="8" y="8" width="84" height="84" fill="none" stroke="#243046" stroke-width="1"/>
@@ -340,8 +398,8 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
             <button id="btnShiftKeys" class="small">Shift +0.05s</button>
           </div>
           <div class="grid2">
-            <button id="btnDelKey" class="small danger">Delete Bone Key</button>
-            <button id="btnDelAllKeysAtT" class="small danger">Clear Frame</button>
+            <button id="btnDelKey" class="small danger">Delete This Bone Key</button>
+            <button id="btnDelAllKeysAtT" class="small danger">Delete Frame Keys</button>
           </div>
         </div>
 
@@ -354,7 +412,7 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
             <input id="inpHitTime" type="number" step="0.01" value="0.55">
           </div>
           <div class="grid2">
-            <button id="btnSetHitNow" class="small active">Set Hit Here</button>
+            <button id="btnSetHitNow" class="small active">Set Hit at Current Time</button>
             <button id="btnClearHit" class="small danger">Remove Hit</button>
           </div>
         </div>
@@ -381,13 +439,30 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
             <button id="btnLoadWalk" class="small">Walk Cycle</button>
             <button id="btnLoadIdle" class="small">Idle Breathe</button>
           </div>
-          <button id="btnBlankClip" class="small danger">Clear All Keys</button>
+          <button id="btnClear KeysClip" class="small danger">Clear All Keys</button>
           <div class="sec-title" style="margin-top:4px;"><span>Quick Rename</span></div>
           <div class="bone-chips" id="clipQuickChips"></div>
         </div>
       </div>
 
       <div class="insp-body" id="tab-model" style="display:none;">
+        <div class="section">
+          <div class="sec-title"><span>Custom Model (.swsmod)</span></div>
+          <div class="mod-box">
+            <div class="hint" id="swsModStatus">No .swsmod loaded. Import a pack to preview custom PNG textures while animating!</div>
+            <div class="grid2">
+              <button id="btnImportModPanel" class="small btn-swsmod" type="button">Import .swsmod</button>
+              <button id="btnClearMod" class="small danger" type="button" disabled>Remove Mod</button>
+            </div>
+            <label class="row hint" style="cursor:pointer;"><input id="chkShowMod" type="checkbox" checked> Show custom .swsmod textures</label>
+            <div id="swsModList" style="display:flex;flex-direction:column;gap:4px;max-height:130px;overflow:auto;"></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="sec-title"><span>Reset Studio</span></div>
+          <p class="hint" style="margin:0;">Restores default unit, camera, clips, layers, rotation speed, and removes custom .swsmod textures.</p>
+          <button id="btnResetApp" class="small danger" type="button">Reset to Default State</button>
+        </div>
         <div class="section">
           <div class="sec-title"><span>Display</span></div>
           <label class="row hint"><input id="chkMesh" type="checkbox" checked> Show game textures (Atlas/WebP)</label>
@@ -453,18 +528,34 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
 
 <div class="toast" id="toast"></div>
 
+<div class="modal-bg" id="resetModal">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-head">
+      <h3 style="color:#fca5a5;">Reset to Default?</h3>
+      <button id="btnCloseResetX" class="modal-close-x" type="button" aria-label="Cancel">✕</button>
+    </div>
+    <p class="hint" style="margin:0;line-height:1.5;">This clears all saved local edits, custom <strong>.swsmod</strong> textures, and resets unit, camera, layers, and clips back to the original starting state.</p>
+    <div class="grid2">
+      <button id="btnCancelReset" class="small" type="button">Cancel</button>
+      <button id="btnConfirmReset" class="danger small" type="button" style="font-weight:800;">Reset Everything</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="helpModal">
   <div class="modal">
-    <h3>Quick Guide — SW3 Mod Menu</h3>
-    <ol class="hint" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;">
-      <li>Switch between <strong>7 real Stick War Saga skins</strong> (Juggerknight Classic/Twins, Swordwrath, Spearton, Miner, Archidon, Magikill) extracted from your AssetRipper dump. Your animation stays intact because they share the core bone names.</li>
-      <li>Use <strong>IK</strong> mode (green button) to drag wrist, shield, and foot handles directly — elbows and knees bend automatically.</li>
-      <li>Use <strong>2-finger pinch &amp; drag</strong> anytime to zoom and pan the camera smoothly.</li>
-      <li>Tap <strong>Shield</strong> to temporarily hide shields while posing, and use <strong>-1f / +1f</strong> to scrub 30fps frames to the exact impact frame before tapping <strong>Hit</strong>.</li>
-      <li>Tap <strong>Export JSON</strong> to save a Spine <strong>4.1.24</strong> JSON matching <code>nuwaxxImportSpineAnimJson</code> (auto <code>posScale = 0.01</code> header &amp; 6 MB check).</li>
-      <li>Place the file in <code>/storage/emulated/0/SW3Mods/anims/</code>, then open <strong>Mod Menu → Lab Studio → Animations → Scan /SW3Mods/anims</strong>.</li>
-    </ol>
-    <button id="btnCloseHelp" class="primary">Got it</button>
+    <div class="modal-head">
+      <h3>Beginner&rsquo;s Guide &mdash; SW3 Spine Studio</h3>
+      <button id="btnCloseHelpX" class="modal-close-x" type="button" aria-label="Close guide">✕</button>
+    </div>
+    <div class="guide-steps" id="guideDots"></div>
+    <div class="guide-card" id="guideCard"></div>
+    <div class="modal-nav">
+      <button id="btnGuidePrev" class="small" type="button">← Back</button>
+      <span class="hint" id="guideStepLbl">Step 1 / 6</span>
+      <button id="btnGuideNext" class="primary small" type="button">Next →</button>
+    </div>
+    <button id="btnCloseHelp" class="small" type="button">Close Guide</button>
   </div>
 </div>
 
@@ -517,7 +608,7 @@ const IK_CHAINS = [
   { id: 'backLeg',  label: 'Back Leg',   upper: 'minerleg4', lower: 'minerleg3', tip: 'minerfoot2', bendDir: 1, color: '#a78bfa' }
 ];
 
-const STORAGE_KEY = 'sw3_spine_studio_v4_en';
+const STORAGE_KEY = 'sw3_spine_studio_v6_en';
 const FRAME_DT = 1 / 30;
 let ready = false;
 
@@ -532,11 +623,15 @@ let state = {
   playing: false,
   loop: true,
   speed: 1,
-  tool: 'ik',
+  tool: 'rotate',
   activeCurve: 'easeInOut',
   onion: true,
   showMesh: true,
   showBones: true,
+  boneLayer: 'main',
+  rotSpeed: 0.4,
+  panelTall: false,
+  showMod: true,
   showLabels: false,
   flipX: false,
   camX: 10,
@@ -550,6 +645,54 @@ let state = {
 const undoStack = [];
 const redoStack = [];
 let refType = null;
+
+
+
+// Custom .swsmod state (loaded offline in memory)
+let loadedMod = null; // { name, baseUnitName, unitScale, tint, attachments: [{ boneName, img, ox, oy, rot, sx, sy, alpha, flipH, flipV, zOrder, enabled, label, slotNameToReplace }], hiddenVanillaSlots: [] }
+
+// Performance: rAF render coalescing & debounced JSON export size estimation
+let _rafStage = 0, _rafTl = 0, _sizeTimer = 0, _cachedExportBytes = 0;
+function scheduleRender() {
+  if (_rafStage) return;
+  _rafStage = requestAnimationFrame(() => { _rafStage = 0; renderStage(); });
+}
+function scheduleTimeline() {
+  if (_rafTl) return;
+  _rafTl = requestAnimationFrame(() => { _rafTl = 0; renderTimeline(); });
+}
+function scheduleSizeUpdate() {
+  clearTimeout(_sizeTimer);
+  _sizeTimer = setTimeout(() => {
+    try { _cachedExportBytes = JSON.stringify(buildSpine41Export()).length; } catch (_) { _cachedExportBytes = 0; }
+    const el = $('chipSize');
+    if (el) el.textContent = `${(_cachedExportBytes / 1024).toFixed(1)} KB / 6 MB`;
+  }, 320);
+}
+
+function getBoneLayer(name) {
+  const n = (name || '').toLowerCase();
+  // Always Layer 2: capes, pauldrons, shields, dangles, high numbered extra bones (bone5+)
+  if (/pauldron|cape|cloak|scarf|banner|flag|plume|feather|hair|beard|cloth|skirt|sash|ribbon|chain|quiver|dangle|bag|pack|pouch|spearinhead|jugger-shield|ninja-staff|wing|tail|jaw|eye|brow|mouth|fx|glow|smoke|shadow/.test(n)) {
+    return 2;
+  }
+  const mBone = /^bone(\d+)$/.exec(n);
+  if (mBone && parseInt(mBone[1], 10) >= 5) return 2;
+  // Layer 1 (Main): root, bone/bone2/bone3/bone4, torso, head, helm, arm, leg, foot, hand, weapon
+  if (/^(root|bone|bone[234])$/.test(n)) return 1;
+  if (/torso|chest|pelvis|hip|waist|spine|body|head|helm|neck|arm|shoulder|elbow|wrist|hand|forearm|leg|thigh|knee|shin|calf|foot|ankle|toe|pickaxe|arrow1|sword|spear|bow|staff|hammer|club|weapon|blade/.test(n)) {
+    return 1;
+  }
+  return 2;
+}
+function isBoneClickable(name) {
+  if (state.boneLayer === 'all') return true;
+  const lyr = getBoneLayer(name);
+  return state.boneLayer === 'main' ? lyr === 1 : lyr === 2;
+}
+function isFootOrHandBone(name) {
+  return /foot|ankle|toe|hand|wrist/i.test(name || '');
+}
 
 function curRig() { return UNITS_BUNDLE[state.rigKey]; }
 
@@ -936,7 +1079,7 @@ function drawUnitModel(world, alpha = 1.0, filter = null) {
     if (!bone) continue;
     ctx.save();
     ctx.globalAlpha = alpha * (sl.color ? sl.color[3] : 1);
-    if (filter) ctx.filter = filter;
+    // filter skipped for smooth 60fps mobile rendering
 
     if (att.type === 0) {
       const cr = Math.cos((att.rotation||0)*Math.PI/180), sr = Math.sin((att.rotation||0)*Math.PI/180);
@@ -977,6 +1120,33 @@ function drawUnitModel(world, alpha = 1.0, filter = null) {
     }
     ctx.restore();
   }
+
+  // Draw custom .swsmod texture attachments on matching bones (sorted by zOrder)
+  if (loadedMod && state.showMod && alpha > 0.5) {
+    const atts = loadedMod.attachments;
+    for (let i = 0; i < atts.length; i++) {
+      const a = atts[i];
+      if (!a.enabled || !a.img || !a.img.complete || !a.img.naturalWidth) continue;
+      const bone = world.map[a.boneName];
+      if (!bone) continue;
+      ctx.save();
+      ctx.globalAlpha = alpha * a.alpha;
+      const cr = Math.cos(a.rot * Math.PI / 180), sr = Math.sin(a.rot * Math.PI / 180);
+      const fsx = a.sx * (a.flipH ? -1 : 1), fsy = a.sy * (a.flipV ? -1 : 1);
+      const la = cr * fsx, lb = -sr * fsy, lc = sr * fsx, ld = cr * fsy;
+      const ma = bone.a * la + bone.b * lc, mb = bone.a * lb + bone.b * ld;
+      const mc = bone.c * la + bone.d * lc, md = bone.c * lb + bone.d * ld;
+      const mwx = bone.a * a.ox + bone.b * a.oy + bone.wx;
+      const mwy = bone.c * a.ox + bone.d * a.oy + bone.wy;
+      const ox = w * 0.5 + (mwx - state.camX) * state.zoom * sx;
+      const oy = h * 0.62 - (mwy - state.camY) * state.zoom;
+      ctx.transform(ma * state.zoom * sx, -mc * state.zoom, mb * state.zoom * sx, -md * state.zoom, ox, oy);
+      ctx.scale(1, -1);
+      const iw = a.img.naturalWidth, ih = a.img.naturalHeight;
+      ctx.drawImage(a.img, -iw * 0.5, -ih * 0.5, iw, ih);
+      ctx.restore();
+    }
+  }
 }
 
 function distToSeg(px,py,x1,y1,x2,y2) {
@@ -990,6 +1160,9 @@ function drawBonesAndIK(world) {
   for (const node of world.list) {
     const nm = node.def.name;
     const isSel = nm === state.selectedBone;
+    const clickable = isBoneClickable(nm);
+    if (!clickable && !isSel) continue; // hide non-active layer bones to reduce clutter
+    const isTip = isFootOrHandBone(nm);
     const p1 = worldToScreen(node.wx, node.wy);
     const p2 = worldToScreen(node.ex, node.ey);
     if (node.len > 2) {
@@ -1009,8 +1182,8 @@ function drawBonesAndIK(world) {
       }
     }
     ctx.save();
-    ctx.beginPath(); ctx.arc(p1.x, p1.y, isSel ? 6.5 : 3.2, 0, Math.PI*2);
-    ctx.fillStyle = isSel ? '#f59e0b' : 'rgba(226,232,240,0.72)';
+    ctx.beginPath(); ctx.arc(p1.x, p1.y, isSel ? 7.5 : (isTip ? 5.2 : 3.5), 0, Math.PI*2);
+    ctx.fillStyle = isSel ? '#f59e0b' : (isTip ? '#4ade80' : 'rgba(226,232,240,0.78)');
     ctx.strokeStyle = '#0a0e16'; ctx.lineWidth = 1.4;
     ctx.fill(); ctx.stroke();
     ctx.restore();
@@ -1139,6 +1312,19 @@ function estimateExportBytes() {
   try { return JSON.stringify(buildSpine41Export()).length; } catch (_) { return 0; }
 }
 
+function syncHUDFast() {
+  const clip = activeClipObj();
+  const p = getBonePoseAt(state.selectedBone, state.time, clip);
+  $('hudBoneName').textContent = state.selectedBone;
+  $('hudVals').textContent = `rot ${p.rot.toFixed(1)}°  x ${p.x.toFixed(0)}  y ${p.y.toFixed(0)}`;
+  $('rngRot').value = Math.max(-240, Math.min(240, p.rot));
+  $('inpRot').value = round(p.rot, 1);
+  $('rngX').value = Math.max(-240, Math.min(240, p.x));
+  $('inpX').value = round(p.x, 1);
+  $('rngY').value = Math.max(-240, Math.min(240, p.y));
+  $('inpY').value = round(p.y, 1);
+}
+
 function syncHUD() {
   const clip = activeClipObj(), rig = curRig();
   const p = getBonePoseAt(state.selectedBone, state.time, clip);
@@ -1166,8 +1352,8 @@ function syncHUD() {
     const sk = state.skin === 'default' ? '' : state.skin.replace(/_/g, ' ');
     return sk ? (state.rigKey === 'universal' ? sk : `${r.label} · ${sk}`) : r.label;
   })();
-  const kb = (estimateExportBytes() / 1024).toFixed(1);
-  $('chipSize').textContent = `${kb} KB / 6 MB`;
+  $('chipSize').textContent = `${(_cachedExportBytes / 1024).toFixed(1)} KB / 6 MB`;
+  scheduleSizeUpdate();
 
   $('unitSelect').value = `${state.rigKey}:${state.skin}`;
   $('clipNameInput').value = state.activeClip;
@@ -1178,26 +1364,42 @@ function syncHUD() {
 function renderBoneChips() {
   const wrap = $('boneGroups'); wrap.innerHTML = '';
   const clip = activeClipObj();
-  const known = new Set(curRig().bones.map(b => b.name));
-  for (const grp of BONE_GROUPS) {
-    const valid = grp.names.filter(n => known.has(n));
-    if (!valid.length) continue;
+  const allBones = curRig().bones.map(b => b.name);
+  const layer1 = allBones.filter(n => getBoneLayer(n) === 1);
+  const layer2 = allBones.filter(n => getBoneLayer(n) === 2);
+
+  function addSection(title, names, isL2) {
+    if (!names.length) return;
     const lbl = document.createElement('div');
-    lbl.className = 'hint'; lbl.style.cssText = 'font-weight:700;margin:4px 0 3px;'; lbl.textContent = grp.label;
+    lbl.className = 'hint';
+    lbl.style.cssText = 'font-weight:800;margin:6px 0 3px;color:' + (isL2 ? '#94a3b8' : '#fde68a');
+    lbl.textContent = title;
     wrap.appendChild(lbl);
     const row = document.createElement('div'); row.className = 'bone-chips';
-    for (const nm of valid) {
+    for (const nm of names) {
       const btn = document.createElement('button');
-      btn.className = 'bone-chip'; btn.textContent = nm;
+      btn.className = 'bone-chip' + (isL2 ? ' layer2' : '') + (isFootOrHandBone(nm) ? ' foot-chip' : '');
+      btn.textContent = nm;
       const kt = getBoneKeyTimes(nm, clip);
       if (nm === state.selectedBone) btn.classList.add('active');
       else if (kt.some(t => Math.abs(t - state.time) < 0.015)) btn.classList.add('at-key');
       else if (kt.length) btn.classList.add('has-key');
-      btn.onclick = () => { state.selectedBone = nm; syncAllUI(); };
+      btn.onclick = () => {
+        state.selectedBone = nm;
+        // If user picks a foot/detail bone directly from the list while in IK mode, switch to Rotate so it rotates immediately!
+        if (state.tool === 'ik') {
+          state.tool = 'rotate';
+          toast(`Switched to Rotate for ${nm}`);
+        }
+        syncAllUI();
+      };
       row.appendChild(btn);
     }
     wrap.appendChild(row);
   }
+
+  addSection('Layer 1 · Main (Core, Limbs & Feet)', layer1, false);
+  addSection('Layer 2 · Detail (Cape, Pauldron, Extras)', layer2, true);
 }
 
 function renderSlotToggles() {
@@ -1308,11 +1510,17 @@ canvas.addEventListener('pointerdown', e => {
     }
   }
 
-  let bestName = null, bestD = 26;
+  let bestName = null, bestD = 34;
   for (const node of world.list) {
+    const nm = node.def.name;
+    if (!isBoneClickable(nm)) continue;
     const p1 = worldToScreen(node.wx, node.wy), p2 = worldToScreen(node.ex, node.ey);
-    const d = Math.min(Math.hypot(px-p1.x,py-p1.y)*0.85, node.len>2 ? distToSeg(px,py,p1.x,p1.y,p2.x,p2.y) : 999);
-    if (d < bestD) { bestD = d; bestName = node.def.name; }
+    const dp = Math.hypot(px - p1.x, py - p1.y);
+    const ds = node.len > 2 ? distToSeg(px, py, p1.x, p1.y, p2.x, p2.y) : 999;
+    // Give foot/hand/head joints priority so tapping minerfoot1/minerfoot2 never selects the shin!
+    const bias = isFootOrHandBone(nm) ? 0.58 : 0.85;
+    const d = Math.min(dp * bias, ds);
+    if (d < bestD) { bestD = d; bestName = nm; }
   }
   if (bestName && bestName !== state.selectedBone) { state.selectedBone = bestName; syncAllUI(); }
 
@@ -1320,11 +1528,14 @@ canvas.addEventListener('pointerdown', e => {
   if (!node) return;
   const pivotS = worldToScreen(node.wx, node.wy);
   pushUndo();
+  const initAng = Math.atan2(py - pivotS.y, px - pivotS.x);
   dragState = {
     mode: state.tool === 'ik' ? 'rotate' : state.tool,
     bone: state.selectedBone,
     pivotS,
-    startAng: Math.atan2(py - pivotS.y, px - pivotS.x),
+    startAng: initAng,
+    prevAng: initAng,
+    accumDeg: 0,
     startW: screenToWorld(px, py),
     startPose: getBonePoseAt(state.selectedBone, state.time),
     sx: px, sy: py
@@ -1346,40 +1557,44 @@ canvas.addEventListener('pointermove', e => {
     const sx = state.flipX ? -1 : 1;
     state.camX = dragState.startCamX - (midX - dragState.startMidX) / (state.zoom * sx);
     state.camY = dragState.startCamY + (midY - dragState.startMidY) / state.zoom;
-    renderStage(); return;
+    scheduleRender(); return;
   }
   if (dragState.mode === 'pan') {
     const sx = state.flipX ? -1 : 1;
     state.camX = dragState.camX - (px - dragState.sx) / (state.zoom * sx);
     state.camY = dragState.camY + (py - dragState.sy) / state.zoom;
-    renderStage(); return;
+    scheduleRender(); return;
   }
   if (dragState.mode === 'ik') {
     const wPos = screenToWorld(px, py);
     solveTwoBoneIK(dragState.chain, wPos.x, wPos.y);
-    syncHUD(); renderStage(); renderTimeline(); return;
+    syncHUDFast(); scheduleRender(); scheduleTimeline(); return;
   }
   if (dragState.mode === 'rotate') {
-    const ang = Math.atan2(py - dragState.pivotS.y, px - dragState.pivotS.x);
-    let dDeg = normDeg((ang - dragState.startAng) * 180 / Math.PI);
-    setBoneProp(dragState.bone, 'rot', dragState.startPose.rot + dDeg * (state.flipX ? 1 : -1), false);
-    syncHUD(); renderStage(); renderTimeline();
+    const dxp = px - dragState.pivotS.x, dyp = py - dragState.pivotS.y;
+    if (Math.hypot(dxp, dyp) < 8) return; // dead-zone near pivot prevents wild angle jumps
+    const ang = Math.atan2(dyp, dxp);
+    let stepDeg = normDeg((ang - dragState.prevAng) * 180 / Math.PI);
+    dragState.prevAng = ang;
+    dragState.accumDeg += stepDeg * (state.rotSpeed || 0.4);
+    setBoneProp(dragState.bone, 'rot', dragState.startPose.rot + dragState.accumDeg * (state.flipX ? 1 : -1), false);
+    syncHUDFast(); scheduleRender(); scheduleTimeline();
   } else if (dragState.mode === 'move') {
     const cw = screenToWorld(px, py);
     setBoneProp(dragState.bone, 'x', dragState.startPose.x + (cw.x - dragState.startW.x), false);
     setBoneProp(dragState.bone, 'y', dragState.startPose.y + (cw.y - dragState.startW.y), false);
-    syncHUD(); renderStage(); renderTimeline();
+    syncHUDFast(); scheduleRender(); scheduleTimeline();
   } else if (dragState.mode === 'scale') {
     setBoneProp(dragState.bone, 'sx', Math.max(0.1, dragState.startPose.sx + (px - dragState.sx) * 0.01), false);
     setBoneProp(dragState.bone, 'sy', Math.max(0.1, dragState.startPose.sy + (dragState.sy - py) * 0.01), false);
-    syncHUD(); renderStage(); renderTimeline();
+    syncHUDFast(); scheduleRender(); scheduleTimeline();
   }
 });
 
 function endPtr(e) {
   activePtrs.delete(e.pointerId);
   if (activePtrs.size === 0) {
-    if (dragState && dragState.mode !== 'pan' && dragState.mode !== 'pinchPan') renderBoneChips();
+    if (dragState && dragState.mode !== 'pan' && dragState.mode !== 'pinchPan') { renderBoneChips(); scheduleSizeUpdate(); }
     dragState = null;
   }
 }
@@ -1556,7 +1771,7 @@ for (const [id, t] of [['toolIK','ik'],['toolRotate','rotate'],['toolMove','move
 }
 $('btnZoomIn').onclick = () => { state.zoom = Math.min(3.5, state.zoom * 1.18); renderStage(); };
 $('btnZoomOut').onclick = () => { state.zoom = Math.max(0.25, state.zoom * 0.84); renderStage(); };
-$('btnResetView').onclick = () => { state.camX = 10; state.camY = 205; state.zoom = 0.78; renderStage(); };
+$('btnResetView').onclick = () => { fitCameraToRig(); scheduleRender(); toast('View fitted'); };
 $('btnOnion').onclick = () => { state.onion = !state.onion; $('btnOnion').classList.toggle('active', state.onion); renderStage(); };
 $('btnToggleShield').onclick = () => {
   const keys = ['Arrow1', 'jugg/jugger-shield2'];
@@ -1566,13 +1781,52 @@ $('btnToggleShield').onclick = () => {
   renderSlotToggles(); renderStage();
   toast(anyOn ? 'Shields hidden' : 'Shields shown');
 };
-function togglePanel() {
-  const ws = $('workspace'); ws.classList.toggle('collapsed');
-  $('btnTogglePanel').classList.toggle('active', !ws.classList.contains('collapsed'));
+function setPanelOpen(open) {
+  const ws = $('workspace');
+  ws.classList.toggle('collapsed', !open);
+  $('btnTogglePanel').classList.toggle('active', open);
+  $('btnTogglePanel').textContent = open ? 'Close' : 'Edit Panel';
   setTimeout(() => { resizeCanvases(); renderStage(); renderTimeline(); }, 230);
 }
+function togglePanel() {
+  const isClosed = $('workspace').classList.contains('collapsed');
+  setPanelOpen(isClosed);
+}
 $('btnTogglePanel').onclick = togglePanel;
-$('sheetGrab').onclick = togglePanel;
+$('btnClosePanel').onclick = () => setPanelOpen(false);
+$('sheetGrab').onclick = () => setPanelOpen(false);
+$('btnExpandPanel').onclick = () => {
+  state.panelTall = !state.panelTall;
+  $('inspector').classList.toggle('tall', state.panelTall);
+  $('btnExpandPanel').textContent = state.panelTall ? 'Short' : 'Tall';
+  setTimeout(() => { resizeCanvases(); renderStage(); }, 220);
+};
+
+// Bone Layer toggles (Main / Detail / All)
+function setBoneLayer(lyr) {
+  state.boneLayer = lyr;
+  $('btnLayerMain').classList.toggle('active', lyr === 'main');
+  $('btnLayerDetail').classList.toggle('active', lyr === 'detail');
+  $('btnLayerAll').classList.toggle('active', lyr === 'all');
+  renderStage();
+  toast(lyr === 'main' ? 'Layer 1: Main bones only' : lyr === 'detail' ? 'Layer 2: Detail bones only' : 'All bone layers clickable');
+}
+$('btnLayerMain').onclick = () => setBoneLayer('main');
+$('btnLayerDetail').onclick = () => setBoneLayer('detail');
+$('btnLayerAll').onclick = () => setBoneLayer('all');
+
+// Rotation speed controls
+function setRotSpeed(val, label) {
+  state.rotSpeed = val;
+  $('rotSpeedLbl').textContent = `${label} (${val}×)`;
+  $('btnSpdFine').classList.toggle('active', val === 0.15);
+  $('btnSpdSmooth').classList.toggle('active', val === 0.4);
+  $('btnSpdNormal').classList.toggle('active', val === 1.0);
+  toast(`Rotate speed: ${label} (${val}×)`);
+}
+$('btnSpdFine').onclick = () => setRotSpeed(0.15, 'Fine');
+$('btnSpdSmooth').onclick = () => setRotSpeed(0.4, 'Smooth');
+$('btnSpdNormal').onclick = () => setRotSpeed(1.0, 'Fast');
 
 document.querySelectorAll('.insp-tabs button').forEach(btn => {
   btn.onclick = () => {
@@ -1621,8 +1875,56 @@ $('fileImportJson').onchange = e => {
   r.onload = () => { try { importJsonText(String(r.result)); } catch (err) { toast('Import error: ' + err.message); } };
   r.readAsText(f); e.target.value = '';
 };
-$('btnHelp').onclick = () => $('helpModal').classList.add('open');
+const GUIDE_STEPS = [
+  {
+    title: '1. Pick a Unit & Move the View',
+    body: '<p>Use the <strong>Unit Dropdown</strong> at the top-left to switch between <strong>58 real Stick War Saga skins</strong> across 11 rigs (Juggerknight, Swordwrath, Spearton, Miner, Giant, Crawler, Ripptor, Zombie, and more).</p><ul><li><strong>Pinch with 2 fingers</strong> to zoom in/out anytime.</li><li>Tap <strong>FIT</strong> on the left rail to center the unit on screen.</li></ul>'
+  },
+  {
+    title: '2. Bone Layers (No Accidental Clicks!)',
+    body: '<p>Tap the <strong>Main / Detail / All</strong> pill at the top-right:</p><ul><li><strong>Main (Layer 1 — Default):</strong> Core body, torso, head, arms, legs, <strong>feet (foot1/foot2)</strong>, and weapons.</li><li><strong>Detail (Layer 2):</strong> Capes, pauldrons, shields, bags, and extra chains. Switch here only when you want to animate accessories!</li></ul>'
+  },
+  {
+    title: '3. Selecting & Rotating Feet or Limbs',
+    body: '<p><strong>Rotate</strong> is active by default so tapping <strong>minerfoot1</strong> or <strong>minerfoot2</strong> selects and rotates that exact foot (green dots highlight feet &amp; hands).</p><ul><li>Open <strong>Edit Panel → Pose</strong> to change <strong>Rotate Drag Speed</strong> (<strong>Fine 0.15×</strong>, <strong>Smooth 0.4×</strong>, or <strong>Fast 1.0×</strong>).</li><li>Use the quick bone chips to pick any bone accurately even on small phone screens.</li></ul>'
+  },
+  {
+    title: '4. Tools & Closing the Edit Panel',
+    body: '<ul><li><strong>ROT:</strong> Rotate one bone smoothly.</li><li><strong>MOV / SCL:</strong> Slide or stretch a bone.</li><li><strong>IK Pull:</strong> Drag wrists/feet to auto-bend elbows &amp; knees.</li><li>Tap <strong>✕ Close</strong> at the top of the Edit Panel (or <strong>Tall / Short</strong> on portrait phones) to free up your full canvas.</li></ul>'
+  },
+  {
+    title: '5. Keyframes, Loops & Hit Timing',
+    body: '<ul><li>Drag the bottom timeline (or tap <strong>-1f / +1f</strong>) to pick a frame, pose the unit, and a keyframe is saved automatically.</li><li>Open <strong>Edit Panel → Timing</strong> to change the easing curve, tap <strong>Copy 0s → End</strong> for a clean loop, and tap <strong>Set Hit at Current Time</strong> on the exact attack impact frame!</li></ul>'
+  },
+  {
+    title: '6. Export JSON to SW3 Mod Menu',
+    body: '<ul><li>Tap <strong>Export JSON</strong> at the top-right. The file uses Spine <strong>4.1.24</strong> format with auto <code>posScale = 0.01</code> and checks the <strong>6 MB</strong> limit.</li><li>Move the file to <code>/storage/emulated/0/SW3Mods/anims/</code>.</li><li>In game: <strong>Mod Menu → Lab Studio → Animations → Scan /SW3Mods/anims</strong>.</li></ul>'
+  }
+];
+let guideIdx = 0;
+function renderGuide() {
+  const s = GUIDE_STEPS[guideIdx];
+  $('guideCard').innerHTML = `<h4>${s.title}</h4>${s.body}`;
+  $('guideStepLbl').textContent = `Step ${guideIdx + 1} / ${GUIDE_STEPS.length}`;
+  $('btnGuidePrev').disabled = guideIdx === 0;
+  $('btnGuideNext').textContent = guideIdx === GUIDE_STEPS.length - 1 ? 'Done ✓' : 'Next →';
+  const dots = $('guideDots'); dots.innerHTML = '';
+  GUIDE_STEPS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'guide-dot' + (i === guideIdx ? ' active' : '');
+    d.onclick = () => { guideIdx = i; renderGuide(); };
+    dots.appendChild(d);
+  });
+}
+$('btnHelp').onclick = () => { guideIdx = 0; renderGuide(); $('helpModal').classList.add('open'); };
 $('btnCloseHelp').onclick = () => $('helpModal').classList.remove('open');
+$('btnCloseHelpX').onclick = () => $('helpModal').classList.remove('open');
+$('btnGuidePrev').onclick = () => { if (guideIdx > 0) { guideIdx--; renderGuide(); } };
+$('btnGuideNext').onclick = () => {
+  if (guideIdx < GUIDE_STEPS.length - 1) { guideIdx++; renderGuide(); }
+  else { $('helpModal').classList.remove('open'); }
+};
+$('helpModal').addEventListener('click', e => { if (e.target === $('helpModal')) $('helpModal').classList.remove('open'); });
 
 $('btnResetBone').onclick = () => { pushUndo(); setBoneProp(state.selectedBone,'rot',0,false); setBoneProp(state.selectedBone,'x',0,false); setBoneProp(state.selectedBone,'y',0,false); setBoneProp(state.selectedBone,'sx',1,false); setBoneProp(state.selectedBone,'sy',1,false); syncAllUI(); };
 $('btnCopyPose').onclick = () => { state.copiedPose = Object.fromEntries(curRig().bones.map(b => [b.name, getBonePoseAt(b.name, state.time)])); toast('Pose copied'); };
@@ -1696,7 +1998,7 @@ $('btnLoadSlash').onclick = () => { pushUndo(); state.clips[state.activeClip] = 
 $('btnLoadBash').onclick = () => { pushUndo(); state.clips[state.activeClip] = makeBashClip(); state.time = 0; syncAllUI(); saveLocal(); toast('Loaded Shield Bash'); };
 $('btnLoadWalk').onclick = () => { pushUndo(); state.clips[state.activeClip] = makeWalkClip(); state.time = 0; syncAllUI(); saveLocal(); toast('Loaded Walk Cycle'); };
 $('btnLoadIdle').onclick = () => { pushUndo(); state.clips[state.activeClip] = makeIdleClip(); state.time = 0; syncAllUI(); saveLocal(); toast('Loaded Idle Breathe'); };
-$('btnBlankClip').onclick = () => { pushUndo(); state.clips[state.activeClip] = { duration: 1, events: [], bones: {} }; state.time = 0; syncAllUI(); saveLocal(); };
+$('btnClear KeysClip').onclick = () => { pushUndo(); state.clips[state.activeClip] = { duration: 1, events: [], bones: {} }; state.time = 0; syncAllUI(); saveLocal(); };
 
 $('chkMesh').onchange = e => { state.showMesh = e.target.checked; renderStage(); };
 $('chkBones').onchange = e => { state.showBones = e.target.checked; renderStage(); };
@@ -1727,10 +2029,278 @@ $('btnHitMarker').onclick = () => { setHitAt(state.time); toast(`Hit @ ${state.t
 if (window.innerWidth <= 900) { $('workspace').classList.add('collapsed'); $('btnTogglePanel').classList.remove('active'); }
 window.addEventListener('resize', () => { resizeCanvases(); renderStage(); renderTimeline(); });
 
+
+// =========================================================================
+// Pure-JS Offline .swsmod (ZIP) Reader using DecompressionStream('deflate-raw')
+// =========================================================================
+async function parseZipEntries(arrayBuffer) {
+  const u8 = new Uint8Array(arrayBuffer);
+  const dv = new DataView(arrayBuffer);
+  // Locate End of Central Directory (PK\x05\x06)
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
+    if (u8[i] === 0x50 && u8[i+1] === 0x4b && u8[i+2] === 0x05 && u8[i+3] === 0x06) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Not a valid .swsmod ZIP archive');
+  const cdCount = dv.getUint16(eocd + 10, true);
+  let pos = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder('utf-8');
+  const files = {};
+
+  for (let idx = 0; idx < cdCount; idx++) {
+    if (dv.getUint32(pos, true) !== 0x02014b50) break;
+    const method = dv.getUint16(pos + 10, true);
+    const csize = dv.getUint32(pos + 20, true);
+    const fnLen = dv.getUint16(pos + 28, true);
+    const exLen = dv.getUint16(pos + 30, true);
+    const cmLen = dv.getUint16(pos + 32, true);
+    const lhOff = dv.getUint32(pos + 42, true);
+    const name = dec.decode(u8.subarray(pos + 46, pos + 46 + fnLen)).replace(/\\/g, '/');
+    pos += 46 + fnLen + exLen + cmLen;
+
+    if (name.endsWith('/')) continue;
+    const lfnLen = dv.getUint16(lhOff + 26, true);
+    const lexLen = dv.getUint16(lhOff + 28, true);
+    const dataStart = lhOff + 30 + lfnLen + lexLen;
+    const comp = u8.subarray(dataStart, dataStart + csize);
+
+    if (method === 0) {
+      files[name] = comp;
+    } else if (method === 8) {
+      if (typeof DecompressionStream !== 'undefined') {
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(comp); writer.close();
+        const buf = await new Response(ds.readable).arrayBuffer();
+        files[name] = new Uint8Array(buf);
+      } else {
+        throw new Error('Browser does not support DecompressionStream deflate-raw');
+      }
+    }
+  }
+  return files;
+}
+
+function guessRigForMod(baseName) {
+  const s = (baseName || '').toLowerCase();
+  if (/jugg|voidknight|knight/.test(s)) return ['jugg', 'Classic'];
+  if (/giantlord|giant lord|kai/.test(s)) return ['giant_lord', 'Giantlord'];
+  if (/enslaved/.test(s)) return ['enslaved_giant', 'Enslaved-Giant'];
+  if (/giant/.test(s)) return ['giant', 'Giant'];
+  if (/zombie|dead|toxic|lunar/.test(s)) return ['zombie', 'Zombie'];
+  if (/ripptor|ripper|clicky/.test(s)) return ['ripptor', 'ripper'];
+  if (/bomber|boomer/.test(s)) return ['bomber', 'default'];
+  if (/crawler/.test(s)) return ['crawler', 'default'];
+  if (/meric|mera|thera/.test(s)) return ['meric', 'classic'];
+  if (/hell|fist/.test(s)) return ['hell_fist', 'default'];
+  if (/spearton|adicai|atreyos|spearos/.test(s)) return ['universal', 'Spearton'];
+  if (/archidon|archis|kytchu|eclipsor/.test(s)) return ['universal', 'Archidon'];
+  if (/magikill|magis/.test(s)) return ['universal', 'Magikill'];
+  if (/miner/.test(s)) return ['universal', 'Miner'];
+  return null;
+}
+
+function baseNameOf(p) {
+  return (p || '').replace(/\\/g, '/').split('/').pop().toLowerCase();
+}
+
+function renderModUI() {
+  const status = $('swsModStatus'), list = $('swsModList'), chip = $('chipMod'), btnClear = $('btnClearMod');
+  if (!loadedMod) {
+    status.textContent = 'No .swsmod loaded. Import a pack to preview custom PNG textures while animating!';
+    list.innerHTML = '';
+    chip.style.display = 'none';
+    btnClear.disabled = true;
+    return;
+  }
+  const activeCount = loadedMod.attachments.filter(a => a.img).length;
+  status.innerHTML = `<strong>${loadedMod.name}</strong> &middot; ${activeCount} texture(s) attached` + (loadedMod.baseUnitName ? ` (Base: ${loadedMod.baseUnitName})` : '');
+  chip.textContent = `Mod: ${loadedMod.name}`;
+  chip.style.display = 'inline-flex';
+  btnClear.disabled = false;
+  list.innerHTML = '';
+  loadedMod.attachments.forEach((a, idx) => {
+    const row = document.createElement('div');
+    row.className = 'mod-item';
+    row.style.opacity = a.enabled ? '1' : '0.45';
+    row.innerHTML = `<span>${a.label}</span><span>${a.boneName} · ${a.enabled ? 'ON' : 'OFF'}</span>`;
+    row.onclick = () => { a.enabled = !a.enabled; renderModUI(); scheduleRender(); };
+    list.appendChild(row);
+  });
+}
+
+async function importSwsModFile(file) {
+  try {
+    const ab = await file.arrayBuffer();
+    const files = await parseZipEntries(ab);
+    const dec = new TextDecoder('utf-8');
+    const manifest = files['manifest.json'] ? JSON.parse(dec.decode(files['manifest.json'])) : {};
+    const cfg = files['config.json'] ? JSON.parse(dec.decode(files['config.json'])) : {};
+
+    // Index all image blobs by lowercase basename
+    const texByBase = {};
+    for (const [fn, bytes] of Object.entries(files)) {
+      if (/\.(png|jpg|jpeg|webp)$/i.test(fn)) {
+        const mime = fn.toLowerCase().endsWith('.webp') ? 'image/webp' : (/\.jpe?g$/i.test(fn) ? 'image/jpeg' : 'image/png');
+        const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        texByBase[baseNameOf(fn)] = url;
+      }
+    }
+
+    // Switch base rig automatically if recognizable
+    const guess = guessRigForMod(manifest.base_unit_name || cfg.customName || file.name);
+    if (guess && UNITS_BUNDLE[guess[0]] && UNITS_BUNDLE[guess[0]].skins[guess[1]]) {
+      state.rigKey = guess[0];
+      state.skin = guess[1];
+      $('unitSelect').value = `${state.rigKey}:${state.skin}`;
+      fitCameraToRig();
+    }
+
+    // Build custom attachments array
+    const atts = [];
+    const rawAtts = Array.isArray(cfg.attachments) ? cfg.attachments : [];
+    for (const a of rawAtts) {
+      if (a.enabled === false) continue;
+      const bn = a.boneName || 'root';
+      const tpBase = baseNameOf(a.texturePath || a.displayName || '');
+      const url = texByBase[tpBase] || texByBase[baseNameOf(a.displayName || '')] || null;
+      if (!url) continue;
+      const im = new Image();
+      im.onload = () => scheduleRender();
+      im.src = url;
+      atts.push({
+        boneName: bn,
+        img: im,
+        label: a.displayName || tpBase,
+        ox: (Number(a.offsetX) || 0) * 100,
+        oy: (Number(a.offsetY) || 0) * 100,
+        rot: Number(a.rotation) || 0,
+        sx: Number(a.scaleX) || 1,
+        sy: Number(a.scaleY) || 1,
+        alpha: a.alpha != null ? Number(a.alpha) : 1,
+        flipH: !!a.flipH,
+        flipV: !!a.flipV,
+        zOrder: Number(a.zOrder) || 10,
+        enabled: true,
+        slotNameToReplace: a.slotNameToReplace || ''
+      });
+    }
+    atts.sort((x, y) => x.zOrder - y.zOrder);
+
+    // Apply hide flags from config.json
+    if (cfg.hideShield) {
+      for (const sl of curRig().slots) if (/shield/i.test(sl.name)) state.hiddenSlots[sl.name] = true;
+    }
+    if (cfg.hideHelm) {
+      for (const sl of curRig().slots) if (/helm/i.test(sl.name)) state.hiddenSlots[sl.name] = true;
+    }
+    if (cfg.hideWeapon) {
+      for (const sl of curRig().slots) if (/weapon|sword|spear|pickaxe|axe|bow|staff/i.test(sl.name)) state.hiddenSlots[sl.name] = true;
+    }
+    if (cfg.hideCape) {
+      for (const sl of curRig().slots) if (/cape|cloak/i.test(sl.name)) state.hiddenSlots[sl.name] = true;
+    }
+    if (Array.isArray(cfg.hiddenSlots)) {
+      for (const sn of cfg.hiddenSlots) state.hiddenSlots[sn] = true;
+    }
+    for (const a of atts) {
+      if (a.slotNameToReplace) state.hiddenSlots[a.slotNameToReplace] = true;
+    }
+
+    loadedMod = {
+      name: manifest.mod_name || cfg.customName || file.name.replace(/\.(swsmod|swmod|zip)$/i, ''),
+      baseUnitName: manifest.base_unit_name || '',
+      attachments: atts
+    };
+    state.showMod = true;
+    $('chkShowMod').checked = true;
+    renderModUI();
+    renderSlotToggles();
+    syncAllUI();
+    scheduleRender();
+    toast(`Loaded .swsmod: ${loadedMod.name} (${atts.length} textures)`);
+  } catch (err) {
+    toast('Failed to load .swsmod: ' + err.message);
+  }
+}
+
+$('btnImportMod').onclick = () => $('fileImportMod').click();
+$('btnImportModPanel').onclick = () => $('fileImportMod').click();
+$('fileImportMod').onchange = e => {
+  const f = e.target.files[0];
+  if (f) importSwsModFile(f);
+  e.target.value = '';
+};
+$('btnClearMod').onclick = () => {
+  loadedMod = null;
+  state.hiddenSlots = {};
+  renderModUI();
+  renderSlotToggles();
+  scheduleRender();
+  toast('Removed custom .swsmod');
+};
+$('chkShowMod').onchange = e => { state.showMod = e.target.checked; scheduleRender(); };
+
+// =========================================================================
+// Reset App to Original Default State (with clean confirmation modal)
+// =========================================================================
+function openResetModal() { $('resetModal').classList.add('open'); }
+function closeResetModal() { $('resetModal').classList.remove('open'); }
+$('btnResetApp').onclick = openResetModal;
+$('btnResetAppTop').onclick = openResetModal;
+$('btnCancelReset').onclick = closeResetModal;
+$('btnCloseResetX').onclick = closeResetModal;
+$('resetModal').addEventListener('click', e => { if (e.target === $('resetModal')) closeResetModal(); });
+
+$('btnConfirmReset').onclick = () => {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+  loadedMod = null;
+  state.rigKey = 'jugg';
+  state.skin = 'Classic';
+  state.hiddenSlots = {};
+  state.selectedBone = 'pickaxe1';
+  state.time = 0;
+  state.playing = false;
+  state.flipX = false;
+  state.showMesh = true;
+  state.showBones = true;
+  state.showLabels = false;
+  state.showMod = true;
+  state.onion = true;
+  state.boneLayer = 'main';
+  state.rotSpeed = 0.4;
+  state.tool = 'rotate';
+  state.clips = {};
+  if (typeof buildDefaultClips === 'function') buildDefaultClips();
+  else state.clips = { 'Jugg-Attack1': makeAttack1Clip() };
+  state.activeClip = Object.keys(state.clips)[0];
+  $('unitSelect').value = 'jugg:Classic';
+  $('chkMesh').checked = true;
+  $('chkBones').checked = true;
+  $('chkLabels').checked = false;
+  $('chkFlipX').checked = false;
+  $('chkShowMod').checked = true;
+  $('btnOnion').classList.add('active');
+  setBoneLayer('main');
+  setRotSpeed(0.4, 'Smooth');
+  setTool('rotate');
+  fitCameraToRig();
+  renderModUI();
+  renderSlotToggles();
+  renderClipList();
+  syncAllUI();
+  scheduleSizeUpdate();
+  closeResetModal();
+  toast('Studio reset to default state!');
+};
+
 loadLocal();
 ready = true;
 resizeCanvases();
+fitCameraToRig();
+renderModUI();
 syncAllUI();
+scheduleSizeUpdate();
 requestAnimationFrame(tick);
 })();
 </script>
