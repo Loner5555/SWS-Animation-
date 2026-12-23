@@ -213,6 +213,51 @@
 
       <div class="insp-body" id="tab-key" style="display:none;">
         <div class="section">
+          <div class="sec-title"><span>Time, Duration &amp; Quick Retime</span><span id="frameCountLbl" style="color:var(--cyan)">F0</span></div>
+          <div class="grid4">
+            <button id="btnDurMinus05" class="small" type="button" title="Shorten clip by 0.5s">-0.5s</button>
+            <button id="btnDurPlus05" class="small green" type="button" title="Add 0.5s to animation">+0.5s</button>
+            <button id="btnDurPlus1" class="small green" type="button" title="Add 1.0s to animation">+1.0s</button>
+            <button id="btnDurTrim" class="small" type="button" title="Trim duration to last keyframe">Trim</button>
+          </div>
+          <div class="hint" style="margin:0;">Scale clip speed (keeps timing ratios &amp; Hit sync):</div>
+          <div class="bone-chips">
+            <button class="bone-chip retime-btn" data-scale="0.5" type="button">0.5× Fast</button>
+            <button class="bone-chip retime-btn" data-scale="0.75" type="button">0.75×</button>
+            <button class="bone-chip retime-btn" data-scale="1.25" type="button">1.25×</button>
+            <button class="bone-chip retime-btn" data-scale="1.5" type="button">1.5×</button>
+            <button class="bone-chip retime-btn" data-scale="2" type="button">2× Slow</button>
+          </div>
+          <label class="row hint" style="cursor:pointer;">
+            <input id="chkStretchOnDur" type="checkbox"> Stretch keys proportionally when editing Dur
+          </label>
+          <div class="grid2">
+            <button id="btnInsertHold" class="small cyan" type="button" title="Push later keys +0.2s forward for freeze/anticipation">Hold +0.2s Here</button>
+            <button id="btnRemoveHold" class="small" type="button" title="Pull later keys -0.1s closer">Tighten -0.1s</button>
+          </div>
+          <div class="grid2">
+            <button id="btnShiftBack" class="small" type="button">Shift -0.05s</button>
+            <button id="btnShiftKeys" class="small" type="button">Shift +0.05s</button>
+          </div>
+          <div class="grid2">
+            <button id="btnCopyFrame" class="small" type="button">Copy Frame</button>
+            <button id="btnPasteFrame" class="small" type="button">Paste Frame</button>
+          </div>
+          <div class="grid3">
+            <button id="btnReverseClip" class="small" type="button" title="Reverse full animation &amp; curves">Reverse</button>
+            <button id="btnPingPong" class="small" type="button" title="Mirror clip forward + backward loop">Ping-Pong</button>
+            <button id="btnEaseAll" class="small" type="button" title="Apply selected curve to all keys">Ease All</button>
+          </div>
+          <div class="sec-title" style="margin-top:2px;"><span>Timeline Snap</span><span id="snapLbl" style="color:var(--cyan)">0.01s</span></div>
+          <div class="bone-chips" id="snapChips">
+            <button class="bone-chip active" data-snap="0.01" type="button">Free 0.01s</button>
+            <button class="bone-chip" data-snap="frame" type="button">1f (30fps)</button>
+            <button class="bone-chip" data-snap="0.05" type="button">0.05s</button>
+            <button class="bone-chip" data-snap="0.1" type="button">0.10s</button>
+          </div>
+        </div>
+
+        <div class="section">
           <div class="sec-title"><span>Motion Curve (Easing)</span></div>
           <div class="curve-box">
             <svg id="curveSvg" viewBox="0 0 100 100" aria-label="Easing preview">
@@ -233,10 +278,7 @@
             <button class="small curve-btn" data-curve="easeInOut">Ease In-Out</button>
             <button class="small curve-btn" data-curve="snap">Fast Snap</button>
           </div>
-          <div class="grid2">
-            <button id="btnLoopPose" class="small green">Copy 0s → End</button>
-            <button id="btnShiftKeys" class="small">Shift +0.05s</button>
-          </div>
+          <button id="btnLoopPose" class="small green">Copy 0s → End (Clean Loop)</button>
           <div class="grid2">
             <button id="btnDelKey" class="small danger">Delete This Bone Key</button>
             <button id="btnDelAllKeysAtT" class="small danger">Delete Frame Keys</button>
@@ -267,8 +309,14 @@
           <div class="sec-title"><span>Clip Settings &amp; Presets</span></div>
           <div class="slider-row">
             <label for="inpDuration">Dur (s)</label>
-            <input id="rngDuration" type="range" min="0.2" max="6" step="0.05" value="1">
-            <input id="inpDuration" type="number" min="0.2" max="20" step="0.05" value="1">
+            <input id="rngDuration" type="range" min="0.2" max="15" step="0.05" value="1">
+            <input id="inpDuration" type="number" min="0.2" max="60" step="0.05" value="1">
+          </div>
+          <div class="grid4">
+            <button id="btnClipDurMinus05" class="small" type="button">-0.5s</button>
+            <button id="btnClipDurPlus05" class="small green" type="button">+0.5s</button>
+            <button id="btnClipDurPlus1" class="small green" type="button">+1.0s</button>
+            <button id="btnClipDurTrim" class="small" type="button">Trim</button>
           </div>
           <label class="row hint" style="cursor:pointer;">
             <input id="chkLoop" type="checkbox" checked> Loop playback preview
@@ -360,6 +408,9 @@
       <button id="btnPlay" class="primary small" style="min-width:66px;">Play</button>
       <button id="btnStepFwd" class="small" title="Step +1 frame (30fps)">+1f</button>
       <span class="time-readout" id="timeReadout">0.00 / 1.00s</span>
+      <button id="btnTlMinus05" class="small tl-mini-btn" type="button" title="Shorten duration by 0.5s">-0.5s</button>
+      <button id="btnTlPlus05" class="small green tl-mini-btn" type="button" title="Extend duration by 0.5s">+0.5s</button>
+      <button id="btnTlZoom" class="small tl-mini-btn" type="button" title="Zoom timeline (1x / 2x / 4x)">1×</button>
       <select id="playSpeed" class="small" style="min-height:32px;padding:2px 6px;">
         <option value="0.25">0.25x</option>
         <option value="0.5">0.5x</option>
@@ -376,6 +427,9 @@
     </div>
     <div class="tl-track-wrap">
       <canvas id="tlCanvas"></canvas>
+    </div>
+    <div class="tl-scroll-wrap" id="tlScrollWrap" hidden>
+      <input id="tlScrollBar" type="range" min="0" max="1" step="0.002" value="0" aria-label="Timeline horizontal scroll">
     </div>
   </footer>
 </div>

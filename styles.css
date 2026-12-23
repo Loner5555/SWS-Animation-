@@ -75,6 +75,7 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
 .row.nowrap{flex-wrap:nowrap;}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;}
 .slider-row{display:grid;grid-template-columns:46px 1fr 58px;gap:7px;align-items:center;}
 .slider-row label{font-size:11px;color:var(--muted);font-weight:700;}
 .slider-row input[type=number]{width:58px;min-height:30px;padding:3px 5px;text-align:right;font-size:12px;}
@@ -97,7 +98,11 @@ input[type=range]{accent-color:var(--gold);width:100%;margin:0;cursor:pointer;he
 .tl-controls{display:flex;align-items:center;gap:5px;padding:6px calc(10px + var(--safe-r)) 6px calc(10px + var(--safe-l));border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
 .tl-controls::-webkit-scrollbar{display:none;}
 .time-readout{font-variant-numeric:tabular-nums;font-weight:800;color:var(--gold);font-size:12px;min-width:92px;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 7px;flex-shrink:0;}
+.tl-mini-btn{padding:0 8px;min-height:32px;font-size:11px;font-weight:700;flex-shrink:0;}
 .tl-track-wrap{flex:1;position:relative;padding:6px calc(14px + var(--safe-r)) 8px calc(14px + var(--safe-l));min-height:0;overflow:hidden;touch-action:none;}
+.tl-scroll-wrap{padding:0 calc(14px + var(--safe-r)) 4px calc(14px + var(--safe-l));flex-shrink:0;display:flex;align-items:center;}
+.tl-scroll-wrap[hidden]{display:none;}
+.tl-scroll-wrap input[type=range]{height:16px;accent-color:var(--cyan);}
 #tlCanvas{width:100%;height:100%;display:block;cursor:pointer;touch-action:none;}
 
 .toast{position:fixed;bottom:calc(148px + var(--safe-b));left:50%;transform:translateX(-50%) translateY(12px);background:#1b2537;border:1px solid var(--gold);color:#fef3c7;padding:9px 15px;border-radius:999px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:.18s ease;z-index:130;box-shadow:0 8px 26px rgba(0,0,0,.55);max-width:92vw;text-align:center;}

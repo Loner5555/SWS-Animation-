@@ -63,6 +63,10 @@ let state = {
   onion: true,
   soilMask: false,
   tplFilter: 'all',
+  tlZoom: 1,
+  tlScroll: 0,
+  snapStep: 0.01,
+  stretchOnDur: false,
   showMesh: true,
   showBones: true,
   boneLayer: 'main',
@@ -208,6 +212,100 @@ function toast(msg) {
 }
 function round(n, p = 3) { const f = Math.pow(10, p); return Math.round(n * f) / f; }
 function snapTime(t) { return Math.max(0, Math.round(t * 100) / 100); }
+function snapEditTime(t) {
+  const step = state.snapStep === 'frame' ? FRAME_DT : (Number(state.snapStep) || 0.01);
+  return snapTime(Math.max(0, Math.round(t / step) * step));
+}
+function tlViewWindow(dur) {
+  const d = Math.max(0.2, dur || 1);
+  const z = Math.max(1, Math.min(8, state.tlZoom || 1));
+  const viewDur = d / z;
+  const maxStart = Math.max(0, d - viewDur);
+  const start = Math.max(0, Math.min(maxStart, (state.tlScroll || 0) * maxStart));
+  return { start, end: start + viewDur, viewDur, maxStart };
+}
+function ensurePlayheadVisible(dur) {
+  if ((state.tlZoom || 1) <= 1) { state.tlScroll = 0; return; }
+  const { start, end, viewDur, maxStart } = tlViewWindow(dur);
+  if (maxStart <= 0.001) { state.tlScroll = 0; return; }
+  if (state.time < start + viewDur * 0.08) {
+    state.tlScroll = Math.max(0, Math.min(1, (state.time - viewDur * 0.12) / maxStart));
+  } else if (state.time > end - viewDur * 0.08) {
+    state.tlScroll = Math.max(0, Math.min(1, (state.time - viewDur * 0.88) / maxStart));
+  }
+}
+function updateTlScrollUI() {
+  if ($('btnTlZoom')) $('btnTlZoom').textContent = `${state.tlZoom}×`;
+  if ($('tlScrollWrap')) $('tlScrollWrap').hidden = (state.tlZoom || 1) <= 1;
+  if ($('tlScrollBar')) $('tlScrollBar').value = String(state.tlScroll || 0);
+}
+function getLastContentTime(clip = activeClipObj()) {
+  let maxT = 0.2;
+  for (const kt of getAllKeyTimes(clip)) if (kt > maxT) maxT = kt;
+  const hitT = getHitTime(clip);
+  if (hitT !== null && hitT > maxT) maxT = hitT;
+  return round(maxT, 2);
+}
+function adjustClipDuration(newDur, stretch = false) {
+  const c = activeClipObj();
+  const oldDur = Math.max(0.2, c.duration || 1);
+  const target = Math.max(0.2, Math.min(60, round(newDur, 2)));
+  if (stretch && Math.abs(target - oldDur) > 0.004) {
+    const ratio = target / oldDur;
+    for (const bt of Object.values(c.bones)) {
+      for (const tr of ['rotate', 'translate', 'scale']) {
+        if (!Array.isArray(bt[tr])) continue;
+        bt[tr].forEach(k => k.time = snapTime(k.time * ratio));
+        bt[tr].sort((a, b) => a.time - b.time);
+      }
+    }
+    if (Array.isArray(c.events)) {
+      c.events.forEach(ev => ev.time = snapTime(ev.time * ratio));
+      c.events.sort((a, b) => a.time - b.time);
+    }
+    state.time = snapTime(state.time * ratio);
+  }
+  c.duration = target;
+  state.time = Math.max(0, Math.min(target, state.time));
+  if (Array.isArray(c.events)) {
+    c.events.forEach(ev => { if (ev.time > target) ev.time = target; });
+  }
+  ensurePlayheadVisible(target);
+}
+function flipCurveDir(curve) {
+  if (curve === 'easeIn') return 'easeOut';
+  if (curve === 'easeOut') return 'easeIn';
+  if (Array.isArray(curve) && curve.length >= 4) {
+    return [round(1 - curve[2], 4), round(1 - curve[3], 4), round(1 - curve[0], 4), round(1 - curve[1], 4)];
+  }
+  return curve;
+}
+function moveBoneKeysAtTime(bn, fromT, toT, clip = activeClipObj()) {
+  const bt = clip.bones[bn];
+  if (!bt) return false;
+  const st = snapTime(Math.max(0, Math.min(clip.duration, toT)));
+  let changed = false;
+  for (const tr of ['rotate', 'translate', 'scale']) {
+    if (!Array.isArray(bt[tr])) continue;
+    const idx = bt[tr].findIndex(k => Math.abs(k.time - fromT) < 0.015);
+    if (idx < 0) continue;
+    const moved = { ...bt[tr][idx], time: st };
+    bt[tr].splice(idx, 1);
+    const dupIdx = bt[tr].findIndex(k => Math.abs(k.time - st) < 0.008);
+    if (dupIdx >= 0) bt[tr][dupIdx] = moved;
+    else bt[tr].push(moved);
+    bt[tr].sort((a, b) => a.time - b.time);
+    changed = true;
+  }
+  return changed;
+}
+function moveAllKeysAtTime(fromT, toT, clip = activeClipObj()) {
+  let changed = false;
+  for (const bn of Object.keys(clip.bones)) {
+    if (moveBoneKeysAtTime(bn, fromT, toT, clip)) changed = true;
+  }
+  return changed;
+}
 function activeClipObj() {
   if (!state.clips[state.activeClip]) state.clips[state.activeClip] = { duration: 1.0, events: [], bones: {} };
   return state.clips[state.activeClip];
@@ -734,45 +832,72 @@ function renderTimeline() {
 
   const clip = activeClipObj();
   const dur = Math.max(0.2, clip.duration || 1);
-  const xOf = t => (Math.max(0, Math.min(dur, t)) / dur) * w;
+  const vw = tlViewWindow(dur);
+  const xOf = t => ((t - vw.start) / vw.viewDur) * w;
 
   tlCtx.fillStyle = '#080c13';
   tlCtx.beginPath(); tlCtx.roundRect(0, 0, w, h, 8); tlCtx.fill();
   tlCtx.strokeStyle = '#243046'; tlCtx.lineWidth = 1; tlCtx.stroke();
 
-  const step = dur <= 1.2 ? 0.1 : (dur <= 3 ? 0.25 : 0.5);
+  const step = vw.viewDur <= 0.8 ? 0.05 : (vw.viewDur <= 1.8 ? 0.1 : (vw.viewDur <= 4 ? 0.25 : (vw.viewDur <= 9 ? 0.5 : 1)));
+  const firstTick = Math.ceil(vw.start / step) * step;
   tlCtx.font = '10px system-ui, sans-serif'; tlCtx.fillStyle = '#7e90ab';
-  for (let t = 0; t <= dur + 0.001; t += step) {
+  for (let t = firstTick; t <= vw.end + 0.001; t += step) {
     const x = xOf(t);
     tlCtx.strokeStyle = '#192233';
     tlCtx.beginPath(); tlCtx.moveTo(x, 0); tlCtx.lineTo(x, h); tlCtx.stroke();
-    if (x < w - 26) tlCtx.fillText(t.toFixed(dur <= 1.2 ? 1 : 2) + 's', x + 3, 12);
+    if (x >= 2 && x < w - 26) tlCtx.fillText(t.toFixed(step < 0.2 ? 2 : 1) + 's', x + 3, 12);
   }
-  tlCtx.fillStyle = 'rgba(148,163,184,0.45)'; tlCtx.fillText('ALL', 4, h * 0.56);
+  tlCtx.fillStyle = 'rgba(148,163,184,0.45)'; tlCtx.fillText('ALL', 4, h * 0.54);
   tlCtx.fillStyle = 'rgba(34,197,94,0.75)'; tlCtx.fillText(state.selectedBone.slice(0, 10), 4, h - 7);
+  if (!tlDrag) {
+    tlCtx.fillStyle = 'rgba(148,163,184,0.34)';
+    tlCtx.font = '9.5px system-ui, sans-serif';
+    const hint = 'Drag HIT / ◆ / ●';
+    tlCtx.fillText(hint, Math.max(70, w - 92), h - 6);
+  }
 
   for (const kt of getAllKeyTimes(clip)) {
-    tlCtx.fillStyle = '#38bdf8';
-    tlCtx.beginPath(); tlCtx.arc(xOf(kt), h * 0.48, 3.8, 0, Math.PI*2); tlCtx.fill();
+    if (kt < vw.start - 0.05 || kt > vw.end + 0.05) continue;
+    const x = xOf(kt), active = tlDrag && tlDrag.mode === 'frameKey' && Math.abs(tlDrag.curT - kt) < 0.015;
+    tlCtx.fillStyle = active ? '#7dd3fc' : '#38bdf8';
+    tlCtx.beginPath(); tlCtx.arc(x, h * 0.48, active ? 6.2 : 4.2, 0, Math.PI * 2); tlCtx.fill();
+    if (active) { tlCtx.strokeStyle = '#e0f2fe'; tlCtx.lineWidth = 1.5; tlCtx.stroke(); }
   }
   for (const kt of getBoneKeyTimes(state.selectedBone, clip)) {
-    const x=xOf(kt), y=h*0.78, s=5.8;
-    tlCtx.fillStyle = '#22c55e';
-    tlCtx.beginPath(); tlCtx.moveTo(x,y-s); tlCtx.lineTo(x+s,y); tlCtx.lineTo(x,y+s); tlCtx.lineTo(x-s,y); tlCtx.closePath(); tlCtx.fill();
+    if (kt < vw.start - 0.05 || kt > vw.end + 0.05) continue;
+    const x = xOf(kt), y = h * 0.78, active = tlDrag && tlDrag.mode === 'boneKey' && Math.abs(tlDrag.curT - kt) < 0.015;
+    const s = active ? 7.8 : 6.0;
+    tlCtx.fillStyle = active ? '#86efac' : '#22c55e';
+    tlCtx.beginPath(); tlCtx.moveTo(x, y - s); tlCtx.lineTo(x + s, y); tlCtx.lineTo(x, y + s); tlCtx.lineTo(x - s, y); tlCtx.closePath(); tlCtx.fill();
+    if (active) { tlCtx.strokeStyle = '#f0fdf4'; tlCtx.lineWidth = 1.5; tlCtx.stroke(); }
   }
   const hitT = getHitTime(clip);
-  if (hitT !== null) {
+  if (hitT !== null && hitT >= vw.start - 0.05 && hitT <= vw.end + 0.05) {
     const hx = xOf(hitT);
-    tlCtx.strokeStyle = 'rgba(245,158,11,0.85)'; tlCtx.lineWidth = 1.6;
+    const active = tlDrag && tlDrag.mode === 'hit';
+    tlCtx.strokeStyle = active ? '#fde047' : 'rgba(245,158,11,0.85)'; tlCtx.lineWidth = active ? 2.4 : 1.6;
     tlCtx.beginPath(); tlCtx.moveTo(hx, 0); tlCtx.lineTo(hx, h); tlCtx.stroke();
-    tlCtx.fillStyle = '#f59e0b'; tlCtx.beginPath(); tlCtx.roundRect(hx - 11, 2, 22, 14, 4); tlCtx.fill();
-    tlCtx.fillStyle = '#141008'; tlCtx.font = 'bold 9.5px system-ui, sans-serif'; tlCtx.fillText('HIT', hx - 8.5, 12.2);
+    tlCtx.fillStyle = active ? '#fde047' : '#f59e0b';
+    tlCtx.beginPath(); tlCtx.roundRect(hx - 12, 2, 24, 15, 4); tlCtx.fill();
+    tlCtx.fillStyle = '#141008'; tlCtx.font = 'bold 9.5px system-ui, sans-serif'; tlCtx.fillText('HIT', hx - 8.5, 12.6);
   }
   const px = xOf(state.time);
-  tlCtx.strokeStyle = '#f8fafc'; tlCtx.lineWidth = 2;
-  tlCtx.beginPath(); tlCtx.moveTo(px, 0); tlCtx.lineTo(px, h); tlCtx.stroke();
-  tlCtx.fillStyle = '#f59e0b';
-  tlCtx.beginPath(); tlCtx.moveTo(px-6,0); tlCtx.lineTo(px+6,0); tlCtx.lineTo(px,8); tlCtx.closePath(); tlCtx.fill();
+  if (px >= -4 && px <= w + 4) {
+    tlCtx.strokeStyle = '#f8fafc'; tlCtx.lineWidth = 2;
+    tlCtx.beginPath(); tlCtx.moveTo(px, 0); tlCtx.lineTo(px, h); tlCtx.stroke();
+    tlCtx.fillStyle = '#f59e0b';
+    tlCtx.beginPath(); tlCtx.moveTo(px - 6, 0); tlCtx.lineTo(px + 6, 0); tlCtx.lineTo(px, 8); tlCtx.closePath(); tlCtx.fill();
+    if (tlDrag && tlDrag.mode !== 'scrub') {
+      const lbl = `${tlDrag.curT.toFixed(2)}s`;
+      const bx = Math.max(4, Math.min(w - 42, px - 19));
+      tlCtx.fillStyle = 'rgba(15,23,42,0.92)';
+      tlCtx.beginPath(); tlCtx.roundRect(bx, h * 0.16, 38, 16, 4); tlCtx.fill();
+      tlCtx.fillStyle = '#fef3c7'; tlCtx.font = 'bold 9.5px system-ui, sans-serif';
+      tlCtx.fillText(lbl, bx + 5, h * 0.16 + 11.5);
+    }
+  }
+  updateTlScrollUI();
 }
 
 function estimateExportBytes() {
@@ -805,7 +930,18 @@ function syncHUD() {
   $('rngSx').value = Math.max(0.1, Math.min(3, p.sx)); $('inpSx').value = round(p.sx, 2);
   $('rngSy').value = Math.max(0.1, Math.min(3, p.sy)); $('inpSy').value = round(p.sy, 2);
   $('timeReadout').textContent = `${state.time.toFixed(2)} / ${clip.duration.toFixed(2)}s`;
-  $('rngDuration').value = Math.min(6, clip.duration); $('inpDuration').value = round(clip.duration, 2);
+  if ($('frameCountLbl')) $('frameCountLbl').textContent = `F${Math.round(state.time * 30)} / ${Math.round(clip.duration * 30)}`;
+  const dynMax = Math.max(15, Math.min(60, Math.ceil(clip.duration + 2)));
+  $('rngDuration').max = String(dynMax);
+  $('rngDuration').value = Math.min(dynMax, clip.duration);
+  $('inpDuration').value = round(clip.duration, 2);
+  $('rngHitTime').max = String(Math.max(0.2, round(clip.duration, 2)));
+  if ($('chkStretchOnDur')) $('chkStretchOnDur').checked = !!state.stretchOnDur;
+  if ($('snapLbl')) $('snapLbl').textContent = state.snapStep === 'frame' ? '1f (30fps)' : `${Number(state.snapStep).toFixed(2)}s`;
+  document.querySelectorAll('#snapChips .bone-chip').forEach(b => {
+    b.classList.toggle('active', String(b.dataset.snap) === String(state.snapStep));
+  });
+  updateTlScrollUI();
 
   const hitT = getHitTime(clip);
   const isAtk = /attack|slash|bash|hit|slam/i.test(state.activeClip);
@@ -1180,17 +1316,101 @@ canvas.addEventListener('wheel', e => {
   renderStage();
 }, { passive: false });
 
-// Timeline scrub
-let scrubbing = false;
-function scrubAt(clientX) {
+// Direct Timeline Manipulation: Scrub, Drag HIT, Drag Bone Diamond (◆), Drag Frame Dot (●)
+let tlDrag = null;
+function tlTimeFromClientX(clientX) {
   const rect = tlCanvas.getBoundingClientRect();
-  state.time = snapTime(Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width))) * activeClipObj().duration);
-  syncVideo(); syncHUD(); renderBoneChips(); renderStage(); renderTimeline();
+  const dur = Math.max(0.2, activeClipObj().duration || 1);
+  const vw = tlViewWindow(dur);
+  const u = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+  return snapEditTime(Math.max(0, Math.min(dur, vw.start + u * vw.viewDur)));
 }
-tlCanvas.addEventListener('pointerdown', e => { tlCanvas.setPointerCapture(e.pointerId); scrubbing = true; state.playing = false; $('btnPlay').textContent = 'Play'; scrubAt(e.clientX); });
-tlCanvas.addEventListener('pointermove', e => { if (scrubbing) scrubAt(e.clientX); });
-tlCanvas.addEventListener('pointerup', () => scrubbing = false);
-tlCanvas.addEventListener('pointercancel', () => scrubbing = false);
+tlCanvas.addEventListener('pointerdown', e => {
+  tlCanvas.setPointerCapture(e.pointerId);
+  state.playing = false;
+  $('btnPlay').textContent = 'Play';
+  const rect = tlCanvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const w = Math.max(1, rect.width);
+  const h = Math.max(1, rect.height);
+  const clip = activeClipObj();
+  const dur = Math.max(0.2, clip.duration || 1);
+  const vw = tlViewWindow(dur);
+  const xOf = t => ((t - vw.start) / vw.viewDur) * w;
+
+  const hitT = getHitTime(clip);
+  if (hitT !== null && Math.abs(px - xOf(hitT)) <= 18 && py <= 26) {
+    tlDrag = { mode: 'hit', origT: hitT, curT: hitT, moved: false };
+    renderTimeline();
+    return;
+  }
+  const boneKeys = getBoneKeyTimes(state.selectedBone, clip);
+  const nearBone = boneKeys.find(kt => Math.abs(px - xOf(kt)) <= 14 && Math.abs(py - h * 0.78) <= 18);
+  if (nearBone !== undefined) {
+    tlDrag = { mode: 'boneKey', origT: nearBone, curT: nearBone, moved: false };
+    state.time = nearBone;
+    syncVideo(); syncHUD(); renderStage(); renderTimeline();
+    return;
+  }
+  const allKeys = getAllKeyTimes(clip);
+  const nearAll = allKeys.find(kt => Math.abs(px - xOf(kt)) <= 13 && Math.abs(py - h * 0.48) <= 14);
+  if (nearAll !== undefined) {
+    tlDrag = { mode: 'frameKey', origT: nearAll, curT: nearAll, moved: false };
+    state.time = nearAll;
+    syncVideo(); syncHUD(); renderStage(); renderTimeline();
+    return;
+  }
+  tlDrag = { mode: 'scrub', origT: state.time, curT: state.time, moved: false };
+  state.time = tlTimeFromClientX(e.clientX);
+  syncVideo(); syncHUD(); renderBoneChips(); renderStage(); renderTimeline();
+});
+tlCanvas.addEventListener('pointermove', e => {
+  if (!tlDrag) return;
+  const t = tlTimeFromClientX(e.clientX);
+  if (tlDrag.mode === 'scrub') {
+    state.time = t;
+    syncVideo(); syncHUD(); renderBoneChips(); renderStage(); renderTimeline();
+    return;
+  }
+  if (Math.abs(t - tlDrag.curT) < 0.005) return;
+  if (!tlDrag.moved) {
+    pushUndo();
+    tlDrag.moved = true;
+    tlDrag.origBonesJson = JSON.stringify(activeClipObj().bones);
+  }
+  const clip = activeClipObj();
+  if (tlDrag.mode === 'hit') {
+    if (!Array.isArray(clip.events)) clip.events = [];
+    const ex = clip.events.find(ev => ev && String(ev.name).toLowerCase().includes('hit'));
+    if (ex) ex.time = t;
+    else clip.events.push({ time: t, name: 'Hit' });
+    state.time = t;
+  } else if (tlDrag.mode === 'boneKey') {
+    clip.bones = JSON.parse(tlDrag.origBonesJson);
+    moveBoneKeysAtTime(state.selectedBone, tlDrag.origT, t, clip);
+    state.time = t;
+  } else if (tlDrag.mode === 'frameKey') {
+    clip.bones = JSON.parse(tlDrag.origBonesJson);
+    moveAllKeysAtTime(tlDrag.origT, t, clip);
+    state.time = t;
+  }
+  tlDrag.curT = t;
+  syncVideo(); syncHUD(); renderStage(); renderTimeline();
+});
+function endTlDrag() {
+  if (!tlDrag) return;
+  const finished = tlDrag;
+  tlDrag = null;
+  if (finished.moved) {
+    saveLocal();
+    const label = finished.mode === 'hit' ? 'Hit' : (finished.mode === 'boneKey' ? `${state.selectedBone} key` : 'Frame pose');
+    toast(`Moved ${label} → ${finished.curT.toFixed(2)}s`);
+  }
+  syncAllUI();
+}
+tlCanvas.addEventListener('pointerup', endTlDrag);
+tlCanvas.addEventListener('pointercancel', endTlDrag);
 
 function syncVideo() {
   if (refType !== 'video') return;
@@ -1210,6 +1430,7 @@ function tick(now) {
       if (state.loop) state.time %= dur;
       else { state.time = dur; state.playing = false; $('btnPlay').textContent = 'Play'; }
     }
+    ensurePlayheadVisible(dur);
     syncVideo(); syncHUD(); renderStage(); renderTimeline();
   } else lastMs = 0;
   requestAnimationFrame(tick);
@@ -1320,7 +1541,13 @@ bindRangeNum('rngX','inpX', v => { setBoneProp(state.selectedBone,'x',v); syncAl
 bindRangeNum('rngY','inpY', v => { setBoneProp(state.selectedBone,'y',v); syncAllUI(); });
 bindRangeNum('rngSx','inpSx', v => { setBoneProp(state.selectedBone,'sx',v); syncAllUI(); });
 bindRangeNum('rngSy','inpSy', v => { setBoneProp(state.selectedBone,'sy',v); syncAllUI(); });
-bindRangeNum('rngDuration','inpDuration', v => { pushUndo(); activeClipObj().duration = Math.max(0.2, round(v,2)); state.time = Math.min(state.time, activeClipObj().duration); syncAllUI(); saveLocal(); });
+let _lastDurUndoMs = 0;
+bindRangeNum('rngDuration','inpDuration', v => {
+  const now = performance.now();
+  if (now - _lastDurUndoMs > 450) { pushUndo(); _lastDurUndoMs = now; }
+  adjustClipDuration(v, !!state.stretchOnDur);
+  syncAllUI(); saveLocal();
+});
 bindRangeNum('rngHitTime','inpHitTime', v => setHitAt(v));
 bindRangeNum('rngRefOp','inpRefOp', v => { state.refOpacity = Math.max(0, Math.min(1, v)); renderStage(); });
 bindRangeNum('rngRefScale','inpRefScale', v => { state.refScale = Math.max(0.1, v); renderStage(); });
@@ -1594,6 +1821,120 @@ $('btnLoopPose').onclick = () => {
   }
   syncAllUI(); saveLocal(); toast('Copied 0s pose to end for clean loop');
 };
+function quickExtendDur(delta) {
+  pushUndo();
+  const c = activeClipObj();
+  adjustClipDuration((c.duration || 1) + delta, false);
+  syncAllUI(); saveLocal();
+  toast(`Duration: ${c.duration.toFixed(2)}s`);
+}
+function trimClipToContent() {
+  pushUndo();
+  const c = activeClipObj();
+  const lastT = getLastContentTime(c);
+  adjustClipDuration(lastT, false);
+  syncAllUI(); saveLocal();
+  toast(`Trimmed to ${c.duration.toFixed(2)}s`);
+}
+function bindDurBtns(minusId, plus05Id, plus1Id, trimId) {
+  if ($(minusId)) $(minusId).onclick = () => quickExtendDur(-0.5);
+  if ($(plus05Id)) $(plus05Id).onclick = () => quickExtendDur(0.5);
+  if ($(plus1Id)) $(plus1Id).onclick = () => quickExtendDur(1.0);
+  if ($(trimId)) $(trimId).onclick = trimClipToContent;
+}
+bindDurBtns('btnDurMinus05', 'btnDurPlus05', 'btnDurPlus1', 'btnDurTrim');
+bindDurBtns('btnClipDurMinus05', 'btnClipDurPlus05', 'btnClipDurPlus1', 'btnClipDurTrim');
+if ($('btnTlMinus05')) $('btnTlMinus05').onclick = () => quickExtendDur(-0.5);
+if ($('btnTlPlus05')) $('btnTlPlus05').onclick = () => quickExtendDur(0.5);
+if ($('btnTlZoom')) {
+  $('btnTlZoom').onclick = () => {
+    state.tlZoom = state.tlZoom === 1 ? 2 : (state.tlZoom === 2 ? 4 : 1);
+    ensurePlayheadVisible(activeClipObj().duration);
+    updateTlScrollUI(); renderTimeline();
+    toast(`Timeline zoom: ${state.tlZoom}×`);
+  };
+}
+if ($('tlScrollBar')) {
+  $('tlScrollBar').oninput = e => {
+    state.tlScroll = Math.max(0, Math.min(1, parseFloat(e.target.value) || 0));
+    renderTimeline();
+  };
+}
+if ($('chkStretchOnDur')) {
+  $('chkStretchOnDur').onchange = e => {
+    state.stretchOnDur = e.target.checked;
+    toast(state.stretchOnDur ? 'Editing Dur now stretches all keys' : 'Editing Dur trims/extends end only');
+  };
+}
+document.querySelectorAll('.retime-btn').forEach(btn => {
+  btn.onclick = () => {
+    const scale = parseFloat(btn.dataset.scale) || 1;
+    pushUndo();
+    const c = activeClipObj();
+    adjustClipDuration(c.duration * scale, true);
+    syncAllUI(); saveLocal();
+    toast(`Scaled clip ${scale}× → ${c.duration.toFixed(2)}s`);
+  };
+});
+document.querySelectorAll('#snapChips .bone-chip').forEach(btn => {
+  btn.onclick = () => {
+    const raw = btn.dataset.snap;
+    state.snapStep = raw === 'frame' ? 'frame' : (parseFloat(raw) || 0.01);
+    syncHUD();
+    toast(`Snap: ${raw === 'frame' ? '1f (30fps)' : `${state.snapStep}s`}`);
+  };
+});
+if ($('btnInsertHold')) {
+  $('btnInsertHold').onclick = () => {
+    pushUndo();
+    const c = activeClipObj(), cut = state.time, add = 0.2;
+    for (const bt of Object.values(c.bones)) {
+      for (const tr of ['rotate', 'translate', 'scale']) {
+        if (Array.isArray(bt[tr])) bt[tr].forEach(k => { if (k.time > cut + 0.005) k.time = snapTime(k.time + add); });
+      }
+    }
+    if (Array.isArray(c.events)) c.events.forEach(ev => { if (ev.time > cut + 0.005) ev.time = snapTime(ev.time + add); });
+    c.duration = Math.min(60, round((c.duration || 1) + add, 2));
+    syncAllUI(); saveLocal();
+    toast(`Inserted +${add.toFixed(1)}s hold @ ${cut.toFixed(2)}s`);
+  };
+}
+if ($('btnRemoveHold')) {
+  $('btnRemoveHold').onclick = () => {
+    pushUndo();
+    const c = activeClipObj(), cut = state.time, sub = 0.1;
+    for (const bt of Object.values(c.bones)) {
+      for (const tr of ['rotate', 'translate', 'scale']) {
+        if (Array.isArray(bt[tr])) bt[tr].forEach(k => {
+          if (k.time > cut + 0.005) k.time = snapTime(Math.max(cut + 0.01, k.time - sub));
+        });
+      }
+    }
+    if (Array.isArray(c.events)) c.events.forEach(ev => {
+      if (ev.time > cut + 0.005) ev.time = snapTime(Math.max(cut + 0.01, ev.time - sub));
+    });
+    c.duration = Math.max(0.2, Math.max(getLastContentTime(c), round((c.duration || 1) - sub, 2)));
+    syncAllUI(); saveLocal();
+    toast(`Tightened -${sub.toFixed(1)}s after ${cut.toFixed(2)}s`);
+  };
+}
+if ($('btnShiftBack')) {
+  $('btnShiftBack').onclick = () => {
+    const c = activeClipObj();
+    const all = getAllKeyTimes(c);
+    if (!all.length) return toast('No keys to shift');
+    const shift = Math.min(0.05, all[0]);
+    if (shift <= 0.001) return toast('Already starts at 0.00s');
+    pushUndo();
+    for (const bt of Object.values(c.bones))
+      for (const tr of ['rotate', 'translate', 'scale'])
+        if (Array.isArray(bt[tr])) bt[tr].forEach(k => k.time = snapTime(k.time - shift));
+    if (Array.isArray(c.events)) c.events.forEach(ev => ev.time = snapTime(Math.max(0, ev.time - shift)));
+    c.duration = Math.max(0.2, round(c.duration - shift, 2));
+    state.time = Math.max(0, state.time - shift);
+    syncAllUI(); saveLocal(); toast(`Shifted keys -${shift.toFixed(2)}s`);
+  };
+}
 $('btnShiftKeys').onclick = () => {
   pushUndo();
   const c = activeClipObj();
@@ -1601,9 +1942,80 @@ $('btnShiftKeys').onclick = () => {
     for (const tr of ['rotate','translate','scale'])
       if (Array.isArray(bt[tr])) bt[tr].forEach(k => k.time = snapTime(k.time + 0.05));
   if (Array.isArray(c.events)) c.events.forEach(ev => ev.time = snapTime(ev.time + 0.05));
-  c.duration = round(c.duration + 0.05, 2);
+  c.duration = Math.min(60, round(c.duration + 0.05, 2));
   syncAllUI(); saveLocal(); toast('Shifted all keys +0.05s');
 };
+if ($('btnCopyFrame')) $('btnCopyFrame').onclick = () => { $('btnCopyPose').onclick(); };
+if ($('btnPasteFrame')) $('btnPasteFrame').onclick = () => { $('btnPastePose').onclick(); };
+if ($('btnReverseClip')) {
+  $('btnReverseClip').onclick = () => {
+    pushUndo();
+    const c = activeClipObj(), dur = Math.max(0.2, c.duration || 1);
+    for (const bt of Object.values(c.bones)) {
+      for (const tr of ['rotate', 'translate', 'scale']) {
+        if (!Array.isArray(bt[tr]) || !bt[tr].length) continue;
+        const old = [...bt[tr]].sort((a, b) => a.time - b.time);
+        bt[tr] = old.map((k, i) => ({
+          ...k,
+          time: snapTime(Math.max(0, dur - k.time)),
+          curve: i > 0 ? flipCurveDir(old[i - 1].curve) : 'linear'
+        })).sort((a, b) => a.time - b.time);
+      }
+    }
+    if (Array.isArray(c.events)) {
+      c.events.forEach(ev => ev.time = snapTime(Math.max(0, dur - ev.time)));
+      c.events.sort((a, b) => a.time - b.time);
+    }
+    state.time = 0;
+    syncAllUI(); saveLocal();
+    toast('Reversed clip & curves!');
+  };
+}
+if ($('btnPingPong')) {
+  $('btnPingPong').onclick = () => {
+    const c = activeClipObj(), dur = Math.max(0.2, c.duration || 1);
+    if (dur * 2 > 60) return toast('Clip too long to ping-pong (>60s)');
+    pushUndo();
+    for (const bt of Object.values(c.bones)) {
+      for (const tr of ['rotate', 'translate', 'scale']) {
+        if (!Array.isArray(bt[tr]) || !bt[tr].length) continue;
+        const orig = [...bt[tr]].sort((a, b) => a.time - b.time);
+        if (orig.length < 2) continue;
+        // Outgoing curve of seam key (orig[last]) drives reversed segment back to orig[last - 1]
+        orig[orig.length - 1] = { ...orig[orig.length - 1], curve: flipCurveDir(orig[orig.length - 2].curve || 'easeInOut') };
+        const mirrored = orig.slice(0, orig.length - 1).reverse().map((k, revIdx) => {
+          const origIdx = orig.length - 2 - revIdx;
+          return {
+            ...k,
+            time: snapTime(dur + (dur - k.time)),
+            curve: origIdx > 0 ? flipCurveDir(orig[origIdx - 1].curve || 'easeInOut') : 'linear'
+          };
+        });
+        bt[tr] = [...orig, ...mirrored].sort((a, b) => a.time - b.time);
+      }
+    }
+    c.duration = round(dur * 2, 2);
+    c.loop = true;
+    state.loop = true;
+    if ($('chkLoop')) $('chkLoop').checked = true;
+    syncAllUI(); saveLocal();
+    toast(`Ping-Pong loop created (${c.duration.toFixed(2)}s)`);
+  };
+}
+if ($('btnEaseAll')) {
+  $('btnEaseAll').onclick = () => {
+    pushUndo();
+    const c = activeClipObj();
+    for (const bt of Object.values(c.bones)) {
+      for (const tr of ['rotate', 'translate', 'scale']) {
+        if (!Array.isArray(bt[tr])) continue;
+        bt[tr].forEach((k, i) => { if (i < bt[tr].length - 1) k.curve = state.activeCurve; });
+      }
+    }
+    syncAllUI(); saveLocal();
+    toast(`Applied "${state.activeCurve}" to all keyframes`);
+  };
+}
 $('btnDelKey').onclick = () => { pushUndo(); if (deleteBoneKeyAt(state.selectedBone, state.time)) { syncAllUI(); saveLocal(); toast('Key deleted'); } };
 $('btnDelAllKeysAtT').onclick = () => { pushUndo(); for (const b of curRig().bones) deleteBoneKeyAt(b.name, state.time); syncAllUI(); saveLocal(); toast('Frame cleared'); };
 $('btnSetHitNow').onclick = () => { setHitAt(state.time); toast(`Hit @ ${state.time.toFixed(2)}s`); };
@@ -1647,15 +2059,39 @@ $('fileRefMedia').onchange = e => {
 $('btnClearRef').onclick = () => { refType=null; $('refVideo').style.display='none'; $('refImg').style.display='none'; };
 
 $('btnPlay').onclick = () => { state.playing = !state.playing; $('btnPlay').textContent = state.playing ? 'Pause' : 'Play'; if (state.playing && state.time >= activeClipObj().duration - 0.01) state.time = 0; };
-$('btnStart').onclick = () => { state.time=0; state.playing=false; $('btnPlay').textContent='Play'; syncVideo(); syncAllUI(); };
-$('btnStepBack').onclick = () => { state.playing=false; $('btnPlay').textContent='Play'; state.time = snapTime(Math.max(0, state.time - FRAME_DT)); syncVideo(); syncAllUI(); };
-$('btnStepFwd').onclick = () => { state.playing=false; $('btnPlay').textContent='Play'; state.time = snapTime(Math.min(activeClipObj().duration, state.time + FRAME_DT)); syncVideo(); syncAllUI(); };
-$('btnPrevKey').onclick = () => { const prev=[...getAllKeyTimes()].reverse().find(t=>t<state.time-0.015); state.time=prev??0; syncVideo(); syncAllUI(); };
-$('btnNextKey').onclick = () => { const next=getAllKeyTimes().find(t=>t>state.time+0.015); state.time=next??activeClipObj().duration; syncVideo(); syncAllUI(); };
+$('btnStart').onclick = () => { state.time=0; state.playing=false; $('btnPlay').textContent='Play'; ensurePlayheadVisible(activeClipObj().duration); syncVideo(); syncAllUI(); };
+$('btnStepBack').onclick = () => { state.playing=false; $('btnPlay').textContent='Play'; state.time = snapTime(Math.max(0, state.time - FRAME_DT)); ensurePlayheadVisible(activeClipObj().duration); syncVideo(); syncAllUI(); };
+$('btnStepFwd').onclick = () => { state.playing=false; $('btnPlay').textContent='Play'; state.time = snapTime(Math.min(activeClipObj().duration, state.time + FRAME_DT)); ensurePlayheadVisible(activeClipObj().duration); syncVideo(); syncAllUI(); };
+$('btnPrevKey').onclick = () => { const prev=[...getAllKeyTimes()].reverse().find(t=>t<state.time-0.015); state.time=prev??0; ensurePlayheadVisible(activeClipObj().duration); syncVideo(); syncAllUI(); };
+$('btnNextKey').onclick = () => { const next=getAllKeyTimes().find(t=>t>state.time+0.015); state.time=next??activeClipObj().duration; ensurePlayheadVisible(activeClipObj().duration); syncVideo(); syncAllUI(); };
 $('playSpeed').onchange = e => state.speed = parseFloat(e.target.value) || 1;
 $('btnAddKey').onclick = () => { pushUndo(); keyFullBone(state.selectedBone, state.time); syncAllUI(); saveLocal(); toast(`Keyed ${state.selectedBone}`); };
 $('btnAddAllKey').onclick = () => { pushUndo(); for (const b of curRig().bones) keyFullBone(b.name, state.time); syncAllUI(); saveLocal(); toast('Keyed all bones'); };
 $('btnHitMarker').onclick = () => { setHitAt(state.time); toast(`Hit @ ${state.time.toFixed(2)}s`); };
+
+// Desktop / tablet keyboard shortcuts
+document.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); $('btnPlay').onclick(); }
+  else if (e.code === 'ArrowLeft') {
+    e.preventDefault(); state.playing = false; $('btnPlay').textContent = 'Play';
+    state.time = snapEditTime(Math.max(0, state.time - (e.shiftKey ? 0.1 : FRAME_DT)));
+    ensurePlayheadVisible(activeClipObj().duration); syncVideo(); syncAllUI();
+  } else if (e.code === 'ArrowRight') {
+    e.preventDefault(); state.playing = false; $('btnPlay').textContent = 'Play';
+    state.time = snapEditTime(Math.min(activeClipObj().duration, state.time + (e.shiftKey ? 0.1 : FRAME_DT)));
+    ensurePlayheadVisible(activeClipObj().duration); syncVideo(); syncAllUI();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) $('btnRedo').onclick();
+    else $('btnUndo').onclick();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+    e.preventDefault(); $('btnRedo').onclick();
+  } else if (e.key.toLowerCase() === 'k' && !e.ctrlKey && !e.metaKey) {
+    $('btnAddKey').onclick();
+  }
+});
 
 if (window.innerWidth <= 900) { $('workspace').classList.add('collapsed'); $('btnTogglePanel').classList.remove('active'); }
 window.addEventListener('resize', () => { resizeCanvases(); renderStage(); renderTimeline(); });
@@ -2131,6 +2567,10 @@ $('btnConfirmReset').onclick = () => {
   state.onion = true;
   state.soilMask = false;
   state.tplFilter = 'all';
+  state.tlZoom = 1;
+  state.tlScroll = 0;
+  state.snapStep = 0.01;
+  state.stretchOnDur = false;
   state.boneLayer = 'main';
   state.rotSpeed = 0.4;
   state.tool = 'rotate';
@@ -2146,6 +2586,7 @@ $('btnConfirmReset').onclick = () => {
   $('chkFlipX').checked = false;
   $('chkShowMod').checked = true;
   $('chkLoop').checked = true;
+  if ($('chkStretchOnDur')) $('chkStretchOnDur').checked = false;
   $('btnOnion').classList.add('active');
   if ($('btnSoilMask')) $('btnSoilMask').classList.remove('active');
   setBoneLayer('main');
